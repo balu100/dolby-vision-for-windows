@@ -1,24 +1,45 @@
 # DVFW | Dolby Vision for Windows
 
-Inspect the Dolby Vision capabilities a display advertises over HDMI. Compare a proposed EDID change byte by byte, then verify what Windows and the TV actually do.
+[![Parser tests](https://github.com/balu100/dolby-vision-for-windows/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/balu100/dolby-vision-for-windows/actions/workflows/tests.yml)
 
-[Setup](docs/setup.md) | [Recovery](docs/recovery.md) | [Display reports](docs/compatibility.md) | [How to verify output](docs/verification.md) | [Technical notes](docs/technical.md)
+Does your TV play Dolby Vision in its own apps but not from your Windows PC? DVFW shows what your display tells Windows over HDMI and lets you preview a change **without touching your display settings**.
+
+**[Open web tool](https://dvfw.netlify.app/) · [Step-by-step setup](docs/setup.md) · [Display reports](docs/compatibility.md) · [Restore settings](docs/recovery.md)**
 
 > [!WARNING]
-> An EDID override can cause a black screen or remove refresh rates. It cannot certify hardware, install a decoder or guarantee Dolby Vision output. Read [recovery](docs/recovery.md) before applying changes. Neither tool writes to your display or registry.
+> Applying an EDID override can cause a black screen or remove refresh rates. Back up your own display data and read [Recovery](docs/recovery.md) first. Do not copy another display's settings. DVFW cannot add hardware support or certify a display.
 
-## Try it without changing your display
+## Get started
 
-**Browser:** Open [web/index.html](web/index.html) from a local checkout in a browser. Select a sample or paste a raw payload, full Dolby CTA data block or a single 128-byte CTA extension. Use the local file for this branch; [the hosted tool](https://dvfw.netlify.app/) may be older.
+1. **Try a sample.** In the web tool, select **Load v2 payload sample**. No downloads or hardware changes are needed.
+2. **Check your display.** Follow the [setup guide](docs/setup.md) to export its capability data (EDID) and find the Dolby Vision block (VSVDB). Paste that block into the tool. A complete 128-byte CTA extension also lets the tool check its checksum.
+3. **Compare before applying.** If the capability is already advertised, stop. If you choose to apply a proposed change, follow the guide and [verify playback on the TV](docs/verification.md).
 
-**Python 3.9+**, standard library only. Run from the repository root:
+For the version tested in this repository, [download the project ZIP](https://github.com/balu100/dolby-vision-for-windows/archive/refs/heads/main.zip), extract it and open [web/index.html](web/index.html) in your browser. The hosted version may differ. The local tool works offline; Python is optional.
 
-```console
-python VsvdbInfo.py 480376825e6d95
-python enable_dolby_vision_hdmi.py 480376825e6d95
+![Browser showing the V2 CTA sample, its input and the proposed output](docs/web-tool.png)
+
+## What worked on the LG C1?
+
+**The TV displayed its own Dolby Vision popup and audio kept playing, but the picture stayed black.** Glasshouse also reported Dolby Vision Game in low-latency mode. We reached TV mode activation, not successful video playback. [Read the test notes](docs/research.md).
+
+| Windows display settings | Video player |
+|---|---|
+| ![Windows recognizing Dolby Vision](displaysettings.png) | ![Dolby Vision indicator inside the player](app.png) |
+
+These screenshots show Windows and player recognition, not the TV popup. Neither alone proves correct HDMI output. See [other display reports](docs/compatibility.md), [Windows mode discussion](https://github.com/balu100/dolby-vision-for-windows/issues/17) and [V1 reports](https://github.com/balu100/dolby-vision-for-windows/issues/45).
+
+## What changes?
+
+In this LG C1 example, only the lowest bit of the third byte changes. The display now advertises an additional low-latency HDMI mode (LLDV-HDMI). The target peak luminance (774.87 nits) and color coordinates stay the same.
+
+```diff
+- 48 03 76 82 5E 6D 95
++ 48 03 77 82 5E 6D 95
 ```
 
-The first command reports the advertised characteristics as JSON. The second proposes `48 03 76 82 5e 6d 95` to `48 03 77 82 5e 6d 95`. Only bit 0 of payload byte 3 changes. Never substitute someone else's entire payload or EDID.
+<details>
+<summary>Supported VSVDB versions and edit restrictions</summary>
 
 | Payload | Read | Edit policy |
 |---|---|---|
@@ -28,13 +49,29 @@ The first command reports the advertised characteristics as JSON. The second pro
 | V2, 7 bytes | Interface, PQ and primaries | Advertise LLDV-HDMI, except reserved 4:4:4 mode |
 | Extended V2 or unknown version | Known prefix or raw bytes | Read-only |
 
+LL means low latency. V1 LL is not the V2 HDMI flag. [Field layouts, formulas and source differences](docs/technical.md).
+
+</details>
+
+<details>
+<summary>Python command line (3.9+, no extra packages)</summary>
+
+Run from the extracted project directory. Use a raw payload, without the CTA header or Dolby identifier. The first command prints JSON; the second previews a change. Neither writes to the registry.
+
+```console
+python VsvdbInfo.py 480376825e6d95
+python enable_dolby_vision_hdmi.py 480376825e6d95
+```
+
 For short V1, inspect first: `python enable_dolby_vision_hdmi.py --inspect 2618039182697c`. If you understand the [V1 limitations](docs/technical.md), add `--experimental-v1` **instead of** `--inspect` to preview a change. V1 low latency is not the V2 HDMI flag.
 
-## Status
+</details>
 
-This is a development branch. [Windows mode](https://github.com/balu100/dolby-vision-for-windows/issues/17) and [V1 compatibility](https://github.com/balu100/dolby-vision-for-windows/issues/45) remain under investigation. During [LG C1 HDMI playback](docs/research.md), the TV displayed its own Dolby Vision popup and audio continued, but the picture stayed black. Mode activation succeeded; visible video did not.
+## Contribute
 
-[Changes](CHANGELOG.md) | [Run tests or contribute a report](CONTRIBUTING.md) | [Licensing and credits](THIRD_PARTY_NOTICES.md)
+[Report a display or bug](https://github.com/balu100/dolby-vision-for-windows/issues/new/choose) · [Run the tests](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Earlier updates](https://github.com/balu100/dolby-vision-for-windows/blob/126ddb4fe21bda0540c0a3ba6a805f05198d4703/README.md#updates)
+
+Include your display model, GPU, driver and what the TV actually showed. Please omit serial numbers and personal information.
 
 Independent community project, not affiliated with Dolby Laboratories, Microsoft or display manufacturers. The MIT grant covers only [explicitly listed files](THIRD_PARTY_NOTICES.md), not historical contributions or third-party assets.
 
@@ -42,3 +79,4 @@ Independent community project, not affiliated with Dolby Laboratories, Microsoft
 
 - Special thanks to [dogelition](https://linustechtips.com/topic/1145733-get-dolby-vision-instead-of-hdr10-on-windows-10/?do=findComment&comment=16314256) for the initial guide.
 - Thanks to [djnice](https://github.com/balu100/dolby-vision-for-windows/issues/1) for the VSVDB Calc tool.
+- Thanks to [sam-6174](https://github.com/sam-6174), [Chaython](https://github.com/Chaython), [PisoMojado](https://github.com/PisoMojado) and [Andy2244](https://github.com/Andy2244) for contributing code, documentation and display examples.

@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased (dev)
+## Unreleased
 
 - Introduce offline web source, a Python JSON inspector and shared regression cases.
 - Fix the old CLI's V1 colorimetry edit. Require explicit experimental short V1 opt-in. Reject unsupported writes.
