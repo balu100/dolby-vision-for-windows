@@ -4,7 +4,7 @@ These are byte-transform examples, **not** a supported hardware list. Match the 
 
 | Display | Input | Expected payload | Evidence |
 |---|---|---|---|
-| LG C1 | `480376825e6d95` | `480377825e6d95` | [Black image in one DV test](research.md) |
+| LG C1 | `480376825e6d95` | `480377825e6d95` | [TV Dolby Vision popup, audio playing, black video](research.md) |
 | LG C2 | `480a7e86607694` | `480a7f86607694` | Transform only |
 | LG B2 | `480a6e845a6d94` | `480a6f845a6d94` | Transform only |
 | TCL C825 | `4d4e4a725a7776` | `4d4e4b725a7776` | Transform only |

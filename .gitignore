@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+node_modules/
 AW_EDID_Editor_v3_0_20_windows.exe
 cru-1.5.2.zip
 dolby_vsvdb_calc.xlsm

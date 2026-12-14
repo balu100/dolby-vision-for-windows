@@ -32,7 +32,7 @@ For short V1, inspect first: `python enable_dolby_vision_hdmi.py --inspect 26180
 
 ## Status
 
-This is a development branch. [Windows mode](https://github.com/balu100/dolby-vision-for-windows/issues/17) and [V1 compatibility](https://github.com/balu100/dolby-vision-for-windows/issues/45) remain under investigation. On the [LG C1](docs/research.md), the TV could report Dolby Vision with a black picture. That is not successful playback.
+This is a development branch. [Windows mode](https://github.com/balu100/dolby-vision-for-windows/issues/17) and [V1 compatibility](https://github.com/balu100/dolby-vision-for-windows/issues/45) remain under investigation. During [LG C1 HDMI playback](docs/research.md), the TV displayed its own Dolby Vision popup and audio continued, but the picture stayed black. Mode activation succeeded; visible video did not.
 
 [Changes](CHANGELOG.md) | [Run tests or contribute a report](CONTRIBUTING.md) | [Licensing and credits](THIRD_PARTY_NOTICES.md)
 

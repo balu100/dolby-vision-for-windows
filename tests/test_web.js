@@ -6,7 +6,7 @@ const { cases, invalid } = require("./cases.json");
 
 // Run the shipped script, including render functions, with a tiny DOM adapter.
 const html = fs.readFileSync("web/index.html", "utf8");
-const element = () => ({ style: {}, appendChild() {}, addEventListener() {} });
+const element = () => ({ style: {}, appendChild() {}, addEventListener() {}, setAttribute() {} });
 const document = {
   createElement: element, querySelectorAll: () => [],
   getElementById(id) {
@@ -14,10 +14,17 @@ const document = {
     return element();
   }
 };
-const context = vm.createContext({ document });
+let pending;
+const context = vm.createContext({ document, window: {
+  clearTimeout(id) { if (pending === id) pending = undefined; }
+} });
 vm.runInContext(html.split("<script>")[1].split("</script>")[0], context);
 const { decodeDolbyVsvdb: decode, buildEnabledOutput: edit } = context;
 const samples = vm.runInContext("samples", context);
+pending = 42;
+vm.runInContext("autoDecodeTimer = 42; sourceInput.value = samples['v2-payload']; decodeCurrentInput(); runVersionAction()", context);
+assert.equal(pending, undefined, "manual decode must cancel deferred decode");
+assert.equal(vm.runInContext("state.actionResult.outputPayloadHex", context), "480377825e6d95");
 assert.equal(Object.keys(samples).length, 9);
 for (const [name, data] of Object.entries(samples)) {
   const x = decode(data);
@@ -72,6 +79,7 @@ for (const data of [samples["cta-extension-v2"].slice(0, -2) + "00",
   assert.throws(() => edit(decode(data)));
 }
 assert.equal(context.parseCtaVideoDataBlock([193])[0].vic, 193);
+assert.equal(decode(extension("e20f014161")).cta.blocks[0].supportedVics[0], 97);
 assert.equal(context.parseCtaVideoDataBlock([129])[0].native, true);
 assert.match(context.parseHdrStaticMetadataBlock([4,1,0,0,0]).summary.join(" "), /not specified/);
 const forum = decode(extension("ed79000001788050020000804501")).cta.blocks[0];

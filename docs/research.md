@@ -2,7 +2,9 @@
 
 ## LG C1 (OLED55C19LA)
 
-The maintainer observed a 3840x2160 120 Hz RGB 10-bit HDR10 input with EOTF 2 in desktop snapshots both before and after a V2 override. Later playback experiments produced a TV Dolby Vision popup and Glasshouse reported Dolby Vision Game, low latency, 3072x2160 at 120 Hz, **with a black picture**. These were separate observations, not synchronized HDMI captures. No successful native output is claimed.
+**TV mode activation observed; video rendering failed.** During PC playback over HDMI, the LG C1 displayed its own Dolby Vision popup, not just a player badge. Audio continued while the picture stayed black. With Dolby Vision disabled the maintainer reported visible HDR video.
+
+Glasshouse reported Dolby Vision Game, low latency, 3072x2160 at 120 Hz on HDMI 2. Earlier desktop snapshots showed 3840x2160 120 Hz RGB 10-bit HDR10 with EOTF 2 both before and after a V2 override. These are separate observations, not synchronized HDMI captures. The TV response and audible playback do not establish valid video transport or correct rendering.
 
 The reported width could reflect signal packing, timing or diagnostic interpretation. The VSVDB 4:4:4 code is separate from ordinary HDMI RGB support. Neither observation establishes the cause. The proposed 76 to 77 edit preserves bit 2, the PQ target (2965, about 774.87 cd/m^2) and all primaries.
 

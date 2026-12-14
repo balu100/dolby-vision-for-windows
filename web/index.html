@@ -192,10 +192,21 @@
     .panel, .grid > * { min-width: 0; }
     table { table-layout: fixed; }
     th, td, button, .mono { overflow-wrap: anywhere; }
-    @media (max-width: 720px) {
+    @media (max-width: 1050px) {
       .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      main { padding: 8px; }
       .panel { padding: 10px; }
       th, td { padding: 5px; }
+      button { min-height: 44px; }
+      table:has(thead) thead { position: absolute; clip-path: inset(100%); }
+      table:has(thead) tr { display: block; margin-bottom: 12px; }
+      table:has(thead) :is(td, th) { display: block; text-align: left; }
+      table:has(thead) td[data-label]::before {
+        content: attr(data-label) ": ";
+        font-weight: bold;
+      }
     }
   </style>
 </head>
@@ -237,7 +248,7 @@
         <button type="button" id="enableBtn" disabled>Inspect first</button>
       </div>
 
-      <div id="statusBox" class="status">Waiting for input.</div>
+      <div id="statusBox" class="status" role="status">Waiting for input.</div>
     </section>
 
     <section class="grid">
@@ -765,6 +776,7 @@
       const dataBlockEnd = dtdOffset === 0 ? 4 : Math.min(dtdOffset, 127);
       const blocks = [];
       const videoModes = [];
+      const capabilityMaps = [];
       const dolbyBlocks = [];
 
       let index = 4;
@@ -874,7 +886,7 @@
             block.relevant = true;
           } else if (extendedTag === 0x0f) {
             block.type = "YCbCr 4:2:0 Capability Map Data Block";
-            Object.assign(block, parseCtaY420CapabilityMap(extendedPayload, videoModes));
+            capabilityMaps.push({block, extendedPayload});
             block.relevant = true;
           }
         }
@@ -886,6 +898,10 @@
         index = nextIndex;
       }
 
+      // Bitmap positions refer to all SVDs, including those in later video blocks.
+      for (const {block, extendedPayload} of capabilityMaps) {
+        Object.assign(block, parseCtaY420CapabilityMap(extendedPayload, videoModes));
+      }
       if (index !== dataBlockEnd) {
         warnings.push(`CTA DTD/data block offset says ${dataBlockEnd}, parser stopped at ${index}.`);
       }
@@ -1416,6 +1432,7 @@
 
         [block.offset, block.type, block.rawHex, summaryLines.join("\n")].forEach((value, index) => {
           const cell = document.createElement(index === 0 ? "th" : "td");
+          if (index) cell.setAttribute("data-label", ["Offset", "Type", "Raw hex", "Summary"][index]);
           if (index < 3) {
             cell.className = "mono";
           }
@@ -1458,6 +1475,7 @@
           ];
           cells.forEach((value, index) => {
             const cell = document.createElement(index === 0 ? "th" : "td");
+            if (index) cell.setAttribute("data-label", ["Byte", "Hex", "Binary", "Meaning"][index]);
             if (index < 3) {
               cell.className = "mono";
             }
@@ -1536,6 +1554,7 @@
     }
 
     function decodeCurrentInput() {
+      window.clearTimeout(autoDecodeTimer);
       if (!sourceInput.value.trim()) {
         state.decoded = null;
         state.actionResult = null;
@@ -1599,6 +1618,7 @@
     enableBtn.addEventListener("click", runVersionAction);
 
     clearInputBtn.addEventListener("click", () => {
+      window.clearTimeout(autoDecodeTimer);
       sourceInput.value = "";
       resetView();
       setStatus("warn", "Input cleared.");
