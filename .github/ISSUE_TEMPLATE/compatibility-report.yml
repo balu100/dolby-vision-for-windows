@@ -1,0 +1,37 @@
+name: Display compatibility report
+description: Document one display and output path
+body:
+  - type: markdown
+    attributes:
+      value: Do not post serial numbers, account details, unredacted photos or entire EDIDs. Unknown is OK.
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the tool version, minimal reproduction and exact error.
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Display and signal path
+      value: |
+        Model, firmware, monitor driver:
+        GPU, driver, Windows build:
+        HDMI port / adapters / other displays:
+        Resolution, refresh, RGB or YCbCr, bit depth before / after:
+        DSC / VRR / HDR:
+        CRU version and import mode:
+  - type: textarea
+    id: data
+    attributes:
+      label: Dolby payload and results
+      value: |
+        Original / edited payload (HEX only):
+        Active override verified:
+        Windows certification and DV toggle:
+        Dolby Settings / Extensions:
+        Player, profile, fullscreen, direct play:
+        GPU output / TV input diagnostics:
+        Visible picture, colors and motion:
+        Recovery outcome:

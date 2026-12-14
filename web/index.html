@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dolby VSVDB / CTA Debug Tool</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --panel: #ffffff;
+      --text: #111111;
+      --muted: #555555;
+      --line: #d0d0d0;
+      --accent: #0b57d0;
+      --warn: #8a5a00;
+      --error: #9f1d1d;
+      --ok: #176b2c;
+      --mono-bg: #f0f0f0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0 0 12px;
+    }
+
+    p,
+    ul {
+      margin: 0 0 12px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    textarea,
+    input,
+    button {
+      font: inherit;
+    }
+
+    textarea,
+    input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      padding: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 112px;
+      resize: vertical;
+    }
+
+    .mono,
+    code {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .mono-box {
+      border: 1px solid var(--line);
+      background: var(--mono-bg);
+      padding: 10px;
+      overflow-wrap: anywhere;
+      min-height: 44px;
+    }
+
+    .actions,
+    .sample-actions,
+    .output-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      border: 1px solid #8a8a8a;
+      background: #f7f7f7;
+      color: var(--text);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #ececec;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: #0848ac;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .status {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: #fafafa;
+      margin-top: 12px;
+      white-space: pre-wrap;
+    }
+
+    .status.ok {
+      border-color: #9bc9a6;
+      background: #eef9f0;
+      color: var(--ok);
+    }
+
+    .status.warn {
+      border-color: #dfc788;
+      background: #fff7e3;
+      color: var(--warn);
+    }
+
+    .status.error {
+      border-color: #e3aaaa;
+      background: #fff1f1;
+      color: var(--error);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    th {
+      background: #f1f1f1;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .hidden {
+      display: none;
+    }
+    .panel, .grid > * { min-width: 0; }
+    table { table-layout: fixed; }
+    th, td, button, .mono { overflow-wrap: anywhere; }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .panel { padding: 10px; }
+      th, td { padding: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel">
+      <h1>Dolby VSVDB / CTA Debug Tool</h1>
+      <p>Paste a Dolby VSVDB payload, a full Dolby CTA data block, or a CTA extension block. This page decodes Dolby VSVDB version 0, 1, and 2 using field layouts based on the <span class="mono">edid-decode</span> source.</p>
+      <ul class="small">
+        <li>Use hex pairs, optionally separated by spaces or commas, e.g. 0x48, 0x03. The input stays in your browser.</li>
+        <li>Editing changes an advertised capability only. It cannot certify a display or guarantee a picture. Back up your EDID and read the <a href="https://github.com/balu100/dolby-vision-for-windows/blob/dev/docs/recovery.md">recovery guide</a> before applying overrides.</li>
+        <li>V1 short low latency is experimental, not V2 LLDV-HDMI. V0, long V1 and ambiguous formats are read-only.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <label for="sourceInput">VSVDB Input</label>
+      <textarea id="sourceInput" class="mono" spellcheck="false" placeholder="Examples:
+0234ad4ee641a80b270c145054cc07b52800000000
+480376825e6d95
+2618039182697c
+0xeb, 0x01, 0x46, 0xd0, 0x00, 0x26, 0x18, 0x03, 0x91, 0x82, 0x69, 0x7c"></textarea>
+
+      <div class="sample-actions">
+        <button type="button" data-sample="v0-payload">Load v0 payload sample</button>
+        <button type="button" data-sample="v1-payload">Load v1 payload sample</button>
+        <button type="button" data-sample="v2-payload">Load v2 payload sample</button>
+        <button type="button" data-sample="v0-full">Load v0 full Dolby CTA data block</button>
+        <button type="button" data-sample="v1-full">Load v1 full Dolby CTA data block</button>
+        <button type="button" data-sample="v2-full">Load v2 full Dolby CTA data block</button>
+        <button type="button" data-sample="cta-extension-v0">Load v0 CTA extension sample</button>
+        <button type="button" data-sample="cta-extension-v1">Load v1 CTA extension sample</button>
+        <button type="button" data-sample="cta-extension-v2">Load v2 CTA extension sample</button>
+        <button type="button" id="clearInputBtn">Clear</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="decodeBtn" class="primary">Decode</button>
+        <button type="button" id="enableBtn" disabled>Inspect first</button>
+      </div>
+
+      <div id="statusBox" class="status">Waiting for input.</div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>Normalized Input</h2>
+        <table>
+          <tbody id="normalizedTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Action Output</h2>
+        <table>
+          <tbody id="actionTableBody"></tbody>
+        </table>
+        <div class="output-actions">
+          <button type="button" id="copyPayloadBtn" disabled>Copy Output Payload</button>
+          <button type="button" id="copyBlockBtn" disabled>Copy Output Block</button>
+          <button type="button" id="useOutputBtn" disabled>Use Output As New Input</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>Decoded Fields</h2>
+        <table>
+          <tbody id="fieldsTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Byte Breakdown</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Byte</th>
+              <th>Hex</th>
+              <th>Binary</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody id="bytesTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>CTA Summary</h2>
+        <table>
+          <tbody id="ctaSummaryTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Relevant CTA Blocks</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Offset</th>
+              <th>Type</th>
+              <th>Raw Hex</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody id="ctaBlocksTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Notes</h2>
+      <div id="notesBox" class="small">Decode a payload, full Dolby CTA data block, or CTA extension to see version-specific notes.</div>
+    </section>
+  </main>
+
+  <script>
+    const samples = {
+      "v0-payload": "0234ad4ee641a80b270c145054cc07b52800000000",
+      "v1-payload": "2618039182697c",
+      "v2-payload": "480376825e6d95",
+      "v0-full": "f90146d0000234ad4ee641a80b270c145054cc07b52800000000",
+      "v1-full": "eb0146d0002618039182697c",
+      "v2-full": "eb0146d000480376825e6d95",
+      "cta-extension-v0": "02037af05961605d5e5f62101f0504131420222183120201656663643f40350f7f071507503d1fc05704036754035f7e035f7e01835f00006e030c002100b83c2000800102030467d85dc401788003e200cff90146d0000234ad4ee641a80b270c145054cc07b52800000000e305c000e50000000000000000000000000000f6",
+      "cta-extension-v1": "02036cf05961605d5e5f62101f0504131420222183120201656663643f40350f7f071507503d1fc05704036754035f7e035f7e01835f00006e030c002100b83c2000800102030467d85dc401788003e200cfeb0146d0002618039182697ce305c000e50f03001800e3060d01000000000000000000000000000000000000005e",
+      "cta-extension-v2": "02036cf05961605d5e5f62101f0504131420222183120201656663643f40350f7f071507503d1fc05704036754035f7e035f7e01835f00006e030c002100b83c2000800102030467d85dc401788003e200cfeb0146d000480376825e6d95e305c000e50f03001800e3060d0100000000000000000000000000000000000000f4"
+    };
+
+    const state = {
+      decoded: null,
+      actionResult: null
+    };
+
+    let autoDecodeTimer = null;
+
+    const sourceInput = document.getElementById("sourceInput");
+    const decodeBtn = document.getElementById("decodeBtn");
+    const enableBtn = document.getElementById("enableBtn");
+    const clearInputBtn = document.getElementById("clearInputBtn");
+    const statusBox = document.getElementById("statusBox");
+    const normalizedTableBody = document.getElementById("normalizedTableBody");
+    const actionTableBody = document.getElementById("actionTableBody");
+    const fieldsTableBody = document.getElementById("fieldsTableBody");
+    const bytesTableBody = document.getElementById("bytesTableBody");
+    const ctaSummaryTableBody = document.getElementById("ctaSummaryTableBody");
+    const ctaBlocksTableBody = document.getElementById("ctaBlocksTableBody");
+    const notesBox = document.getElementById("notesBox");
+    const copyPayloadBtn = document.getElementById("copyPayloadBtn");
+    const copyBlockBtn = document.getElementById("copyBlockBtn");
+    const useOutputBtn = document.getElementById("useOutputBtn");
+
+    function pqToNitsFromCode(pqCode) {
+      if (pqCode < 0 || pqCode > 4095) {
+        throw new Error("PQ code must be in the range 0..4095.");
+      }
+
+      const pq = pqCode / 4095.0;
+      const m1 = 2610.0 / 16384.0;
+      const m2 = 128.0 * (2523.0 / 4096.0);
+      const c1 = 3424.0 / 4096.0;
+      const c2 = 32.0 * (2413.0 / 4096.0);
+      const c3 = 32.0 * (2392.0 / 4096.0);
+
+      const e = Math.pow(pq, 1.0 / m2);
+      let v = e - c1;
+      if (v < 0) {
+        v = 0;
+      }
+      v /= c2 - c3 * e;
+      v = Math.pow(v, 1.0 / m1);
+      return v * 10000.0;
+    }
+
+    function formatNits(nits) {
+      if (nits < 1) {
+        return nits.toFixed(8);
+      }
+      if (nits < 100) {
+        return nits.toFixed(3);
+      }
+      return nits.toFixed(2);
+    }
+
+    function normalizeHexInput(text) {
+      const value = text.trim();
+      if (!value) return "";
+      if (value.length > 4096) throw new Error("Input too long. Paste one block only.");
+      let hex = "";
+      for (const token of value.split(/\s*,\s*|\s+/)) {
+        if (!/^(?:0x)?(?:[0-9a-f]{2})+$/i.test(token)) {
+          throw new Error("Invalid hex token: " + (token.slice(0, 24) || "empty byte"));
+        }
+        hex += token.replace(/^0x/i, "");
+      }
+      return hex.toLowerCase();
+    }
+
+    function bytesToHex(bytes) {
+      return bytes.map((value) => value.toString(16).padStart(2, "0")).join("");
+    }
+
+    function toBinary(value) {
+      return value.toString(2).padStart(8, "0");
+    }
+
+    const colorimetry1Map = [
+      "xvYCC601",
+      "xvYCC709",
+      "sYCC601",
+      "opYCC601",
+      "opRGB",
+      "BT2020cYCC",
+      "BT2020YCC",
+      "BT2020RGB"
+    ];
+
+    const colorimetry2Map = [
+      "Gamut Boundary Description Metadata Profile P0",
+      "Reserved F41",
+      "Reserved F42",
+      "Reserved F43",
+      "Default",
+      "sRGB",
+      "ICtCp",
+      "ST2113RGB"
+    ];
+
+    const hdrEotfMap = [
+      "Traditional gamma - SDR luminance range",
+      "Traditional gamma - HDR luminance range",
+      "SMPTE ST2084",
+      "Hybrid Log-Gamma"
+    ];
+
+    function parseBytesFromHex(cleanHex) {
+      const bytes = [];
+      for (let i = 0; i < cleanHex.length; i += 2) {
+        bytes.push(parseInt(cleanHex.slice(i, i + 2), 16));
+      }
+      return bytes;
+    }
+
+    function computeEdidChecksumByte(bytesWithoutChecksum) {
+      const sum = bytesWithoutChecksum.reduce((acc, value) => acc + value, 0);
+      return (256 - (sum % 256)) % 256;
+    }
+
+    function buildDolbyCtaDataBlockHex(payloadHex) {
+      const payloadBytes = parseBytesFromHex(payloadHex);
+      const length = payloadBytes.length + 4;
+      if (length > 0x1f) {
+        throw new Error(`Payload is too long to fit in a single CTA data block: ${payloadBytes.length} bytes.`);
+      }
+      const headerByte = (0x07 << 5) | length;
+      return `${headerByte.toString(16).padStart(2, "0")}0146d000${payloadHex}`;
+    }
+
+    function summarizeFlags(flagMap, value) {
+      return flagMap.filter((entry) => (value & entry.mask) !== 0).map((entry) => entry.label);
+    }
+
+    function parseCtaVideoDataBlock(payload) {
+      return payload.map((value) => ({
+        vic: value >= 129 && value <= 192 ? value - 128 : value,
+        native: value >= 129 && value <= 192
+      }));
+    }
+
+    function parseCtaY420CapabilityMap(payload, videoModes) {
+      if (payload.length === 0) {
+        return {
+          summary: ["All VDB SVDs support YCbCr 4:2:0"],
+          supportedVics: videoModes.map((mode) => mode.vic)
+        };
+      }
+
+      const supported = [];
+      for (let i = 0; i < payload.length; i += 1) {
+        const value = payload[i];
+        for (let bit = 0; bit < 8; bit += 1) {
+          if (!(value & (1 << bit))) {
+            continue;
+          }
+          const mode = videoModes[i * 8 + bit];
+          if (mode) {
+            supported.push(mode.vic);
+          } else {
+            supported.push(`SVD#${i * 8 + bit + 1}`);
+          }
+        }
+      }
+
+      return {
+        summary: supported.length
+          ? [`YCbCr 4:2:0 capability map: ${supported.join(", ")}`]
+          : ["YCbCr 4:2:0 capability map present but no SVD references were resolved"],
+        supportedVics: supported
+      };
+    }
+
+    function parseHdmiVsdb(payload) {
+      const summary = [];
+      if (payload.length < 2) {
+        return { summary: ["HDMI VSDB too short"], warnings: ["HDMI VSDB payload is shorter than 2 bytes."] };
+      }
+
+      summary.push(
+        `Source physical address: ${payload[0] >> 4}.${payload[0] & 0x0f}.${payload[1] >> 4}.${payload[1] & 0x0f}`
+      );
+
+      if (payload.length >= 3) {
+        const features = summarizeFlags(
+          [
+            { mask: 0x80, label: "Supports AI" },
+            { mask: 0x40, label: "DC 48-bit" },
+            { mask: 0x20, label: "DC 36-bit" },
+            { mask: 0x10, label: "DC 30-bit" },
+            { mask: 0x08, label: "DC_Y444" },
+            { mask: 0x01, label: "DVI Dual-Link" }
+          ],
+          payload[2]
+        );
+        if (features.length) {
+          summary.push(`Feature bits: ${features.join(", ")}`);
+        }
+      }
+
+      if (payload.length >= 4) {
+        summary.push(`Maximum TMDS clock: ${payload[3] * 5} MHz`);
+      }
+
+      if (payload.length >= 5 && (payload[4] & 0x0f)) {
+        const contentTypes = summarizeFlags(
+          [
+            { mask: 0x01, label: "Graphics" },
+            { mask: 0x02, label: "Photo" },
+            { mask: 0x04, label: "Cinema" },
+            { mask: 0x08, label: "Game" }
+          ],
+          payload[4]
+        );
+        if (contentTypes.length) {
+          summary.push(`Supported content types: ${contentTypes.join(", ")}`);
+        }
+      }
+
+      return { summary, warnings: [] };
+    }
+
+    function parseHdmiForumScdb(payload) {
+      const summary = [];
+      const warnings = [];
+
+      if (payload.length < 4) {
+        return {
+          summary: ["HDMI Forum Sink Capability block too short"],
+          warnings: ["HDMI Forum Sink Capability payload is shorter than 4 bytes."]
+        };
+      }
+
+      summary.push(`Version: ${payload[0]}`);
+      if (payload[1]) {
+        summary.push(`Maximum TMDS character rate: ${payload[1] * 5} MHz`);
+      }
+
+      const flags2 = summarizeFlags(
+        [
+          { mask: 0x80, label: "SCDC Present" },
+          { mask: 0x40, label: "SCDC Read Request Capable" },
+          { mask: 0x20, label: "Cable Status" },
+          { mask: 0x10, label: "Color Content Bits Per Component Indication" },
+          { mask: 0x08, label: "Scrambling <= 340 Mcsc" },
+          { mask: 0x04, label: "3D Independent View" },
+          { mask: 0x02, label: "3D Dual View" },
+          { mask: 0x01, label: "3D OSD Disparity" }
+        ],
+        payload[2]
+      );
+      if (flags2.length) {
+        summary.push(`Capabilities: ${flags2.join(", ")}`);
+      }
+
+      const flags3 = [];
+      if (payload[3] & 0x08) flags3.push("UHD VIC");
+      if (payload[3] & 0x04) flags3.push("16bpc 4:2:0");
+      if (payload[3] & 0x02) flags3.push("12bpc 4:2:0");
+      if (payload[3] & 0x01) flags3.push("10bpc 4:2:0");
+      const maxFrl = payload[3] >> 4;
+      if (maxFrl) {
+        const rates = ["", "3 x 3", "3 x 6", "4 x 6", "4 x 8", "4 x 10", "4 x 12"];
+        summary.push("Max FRL (lanes x Gbit/s): " + (rates[maxFrl] || "reserved code " + maxFrl));
+      }
+      if (flags3.length) {
+        summary.push(`Additional capability flags: ${flags3.join(", ")}`);
+      }
+
+      if (payload.length >= 5) {
+        const flags4 = summarizeFlags(
+          [
+            { mask: 0x80, label: "FAPA End Extended" },
+            { mask: 0x40, label: "QMS" },
+            { mask: 0x20, label: "Mdelta" },
+            { mask: 0x10, label: "CinemaVRR" },
+            { mask: 0x08, label: "Negative Mvrr" },
+            { mask: 0x04, label: "Fast Vactive" },
+            { mask: 0x02, label: "ALLM" },
+            { mask: 0x01, label: "FAPA in blanking after first active video line" }
+          ],
+          payload[4]
+        );
+        if (flags4.length) {
+          summary.push(`Extended features: ${flags4.join(", ")}`);
+        }
+      }
+
+      if (payload.length >= 7) {
+        const vrrMin = payload[5] & 0x3f;
+        const vrrMax = ((payload[5] & 0xc0) << 2) | payload[6];
+        summary.push(`VRR min/max: ${vrrMin} / ${vrrMax} Hz`);
+      }
+      if (payload.length >= 8) {
+        summary.push("DSC 1.2: " + (payload[7] & 128 ? "yes" : "no"));
+        if (payload[7] & 128) {
+          if (payload.length < 10) warnings.push("Truncated DSC capability fields.");
+          else summary.push("DSC max FRL code: " + (payload[8] >> 4) +
+            ", slice code: " + (payload[8] & 15) + ", chunk code: " + (payload[9] & 63));
+        }
+      }
+      return { summary, warnings };
+    }
+
+    function parseVcdb(payload) {
+      if (payload.length < 1) {
+        return {
+          summary: ["Video Capability Data Block too short"],
+          warnings: ["VCDB payload is empty."]
+        };
+      }
+
+      const value = payload[0];
+      const scanBehavior = ["No Data", "Always Overscanned", "Always Underscanned", "Supports both over- and underscan"];
+      return {
+        summary: [
+          `YCbCr quantization: ${(value & 0x80) ? "Selectable (AVI YQ)" : "No Data"}`,
+          `RGB quantization: ${(value & 0x40) ? "Selectable (AVI Q)" : "No Data"}`,
+          `PT scan behavior: ${scanBehavior[(value >> 4) & 0x03]}`,
+          `IT scan behavior: ${scanBehavior[(value >> 2) & 0x03]}`,
+          `CE scan behavior: ${scanBehavior[value & 0x03]}`
+        ],
+        warnings: []
+      };
+    }
+
+    function parseColorimetryBlock(payload) {
+      if (payload.length < 2) {
+        return {
+          summary: ["Colorimetry Data Block too short"],
+          warnings: ["Colorimetry Data Block payload is shorter than 2 bytes."]
+        };
+      }
+
+      const summary = [];
+      for (let i = 0; i < colorimetry1Map.length; i += 1) {
+        if (payload[0] & (1 << i)) {
+          summary.push(colorimetry1Map[i]);
+        }
+      }
+      for (let i = 0; i < colorimetry2Map.length; i += 1) {
+        if (payload[1] & (1 << i)) {
+          summary.push(colorimetry2Map[i]);
+        }
+      }
+
+      return {
+        summary: summary.length ? summary : ["No colorimetry flags set"],
+        warnings: (payload[1] & 0x0e) ? ["Reserved Colorimetry bits F41-F43 are set."] : []
+      };
+    }
+
+    function parseHdrStaticMetadataBlock(payload) {
+      if (payload.length < 2) {
+        return {
+          summary: ["HDR Static Metadata block too short"],
+          warnings: ["HDR Static Metadata payload is shorter than 2 bytes."]
+        };
+      }
+
+      const eotfs = [];
+      for (let i = 0; i < 6; i += 1) {
+        if (payload[0] & (1 << i)) {
+          eotfs.push(hdrEotfMap[i] || `Unknown EOTF ${i}`);
+        }
+      }
+
+      const metadataTypes = [];
+      for (let i = 0; i < 8; i += 1) {
+        if (payload[1] & (1 << i)) {
+          metadataTypes.push(`Type ${i + 1}`);
+        }
+      }
+
+      const summary = [
+        `EOTFs: ${eotfs.length ? eotfs.join(", ") : "None"}`,
+        `Static metadata descriptors: ${metadataTypes.length ? metadataTypes.join(", ") : "None"}`
+      ];
+
+      const max = code => 50 * 2 ** (code / 32);
+      for (const [i, label] of ["max", "max frame-average", "min"].entries()) {
+        const code = payload[i + 2];
+        if (code === undefined) break;
+        const nits = i === 2 ? max(payload[2]) * (code / 255) ** 2 / 100 : max(code);
+        const value = code && (i !== 2 || payload[2]) ? nits.toFixed(3) + " cd/m^2" : "not specified";
+        summary.push("Desired content " + label + " luminance: " + code + " (" + value + ")");
+      }
+
+      return { summary, warnings: [] };
+    }
+
+    function parseCtaExtension(cleanHex) {
+      const bytes = parseBytesFromHex(cleanHex);
+      if (bytes.length !== 128) {
+        throw new Error(`CTA extension blocks must be exactly 128 bytes, got ${bytes.length}.`);
+      }
+      if (bytes[0] !== 0x02) {
+        throw new Error("128-byte input is not a CTA-861 extension block (byte 0 is not 0x02).");
+      }
+
+      const revision = bytes[1];
+      const dtdOffset = bytes[2];
+      const capabilities = bytes[3];
+      const warnings = [];
+
+      if (revision === 0) {
+        warnings.push("Invalid CTA-861 extension revision 0.");
+      } else if (revision === 2) {
+        warnings.push("Deprecated CTA-861 extension revision 2.");
+      } else if (revision > 3) {
+        warnings.push(`Unknown CTA-861 extension revision ${revision}.`);
+      }
+      if (revision === 1 && capabilities !== 0) {
+        warnings.push("CTA revision 1 should have byte 3 set to 0.");
+      }
+      if (revision >= 2 && !(capabilities & 0x80)) {
+        warnings.push("IT Video Formats are overscanned by default. edid-decode warns that underscan is normally expected.");
+      }
+
+      if (dtdOffset > 0 && dtdOffset < 4) {
+        warnings.push("Invalid CTA offset value: offset is between 1 and 3.");
+      }
+      if (dtdOffset > 127) {
+        warnings.push(`Invalid CTA offset value ${dtdOffset}: larger than block size - 1.`);
+      }
+      if (revision < 3 && dtdOffset >= 12) {
+        warnings.push("CTA revision 1/2 with offset >= 12 implies legacy 8-byte timing descriptors, which edid-decode treats as invalid.");
+      }
+      if (dtdOffset === 0 && bytes.slice(4, 127).some((value) => value !== 0)) {
+        warnings.push("CTA offset 0 means no data blocks or DTDs, so non-zero bytes after byte 3 are suspicious.");
+      }
+
+      const checksumOk = (bytes.reduce((acc, value) => acc + value, 0) & 0xff) === 0;
+      const expectedChecksum = computeEdidChecksumByte(bytes.slice(0, 127));
+
+      const dataBlockEnd = dtdOffset === 0 ? 4 : Math.min(dtdOffset, 127);
+      const blocks = [];
+      const videoModes = [];
+      const dolbyBlocks = [];
+
+      let index = 4;
+      while (index < dataBlockEnd) {
+        const header = bytes[index];
+        const baseTag = header >> 5;
+        const length = header & 0x1f;
+        const nextIndex = index + 1 + length;
+
+        if (nextIndex > dataBlockEnd) {
+          warnings.push(`Data block at 0x${index.toString(16).padStart(2, "0")} overruns the CTA data block collection.`);
+          break;
+        }
+
+        const blockBytes = bytes.slice(index, nextIndex);
+        const payload = bytes.slice(index + 1, nextIndex);
+        const block = {
+          offset: `0x${index.toString(16).padStart(2, "0")}`,
+          type: "Other CTA block",
+          rawHex: bytesToHex(blockBytes),
+          summary: [],
+          warnings: [],
+          relevant: false
+        };
+
+        if ((baseTag === 7 && (!length || (payload[0] === 1 && length < 4))) ||
+            (baseTag === 3 && length < 3) || (baseTag === 2 && !length)) {
+          warnings.push("Truncated block header at " + block.offset);
+        }
+        if (baseTag === 0x02) {
+          const modes = parseCtaVideoDataBlock(payload);
+          videoModes.push(...modes);
+          block.type = "Video Data Block";
+          block.summary = modes.length
+            ? [`VICs: ${modes.map((mode) => `${mode.vic}${mode.native ? " (native)" : ""}`).join(", ")}`]
+            : ["No VICs present"];
+          block.relevant = true;
+        } else if (baseTag === 0x03 && payload.length >= 3) {
+          const ouiHex = bytesToHex(payload.slice(0, 3));
+          const vendorPayload = payload.slice(3);
+          if (ouiHex === "030c00") {
+            block.type = "HDMI VSDB";
+            Object.assign(block, parseHdmiVsdb(vendorPayload));
+            block.relevant = true;
+          } else if (ouiHex === "d85dc4") {
+            block.type = "HDMI Forum Sink Capability";
+            Object.assign(block, parseHdmiForumScdb(vendorPayload));
+            block.relevant = true;
+          }
+        } else if (baseTag === 0x07 && payload.length >= 1) {
+          const extendedTag = payload[0];
+          const extendedPayload = payload.slice(1);
+          if (extendedTag === 0x00) {
+            block.type = "Video Capability Data Block";
+            Object.assign(block, parseVcdb(extendedPayload));
+            block.relevant = true;
+          } else if (extendedTag === 0x01 && extendedPayload.length >= 3 && bytesToHex(extendedPayload.slice(0, 3)) === "46d000") {
+            const dolbyPayload = extendedPayload.slice(3);
+            const dolbyVersion = dolbyPayload.length ? ((dolbyPayload[0] >> 5) & 0x07) : null;
+            block.type = "Dolby VSVDB";
+            block.summary = [
+              `Dolby payload: ${bytesToHex(dolbyPayload)}`,
+              `Payload length: ${dolbyPayload.length} bytes`,
+              dolbyVersion === null ? "Dolby version: unknown" : `Dolby version: ${dolbyVersion}`,
+              `CTA bytes total: ${dolbyPayload.length + 5}`
+            ];
+            if (dolbyVersion === 0 && dolbyPayload.length < 17) {
+              block.warnings.push("Version 0 needs at least 17 payload bytes for the fields edid-decode parses.");
+            } else if (dolbyVersion === 1 && dolbyPayload.length !== 7 && dolbyPayload.length !== 10) {
+              block.warnings.push(`Version 1 usually appears as 7 or 10 payload bytes, got ${dolbyPayload.length}.`);
+            } else if (dolbyVersion === 2 && dolbyPayload.length !== 7) {
+              block.warnings.push(`Version 2 is expected to be 7 payload bytes, got ${dolbyPayload.length}.`);
+            } else if (dolbyVersion !== null && dolbyVersion > 2) {
+              block.warnings.push(`Dolby version ${dolbyVersion} is not handled by this debug page.`);
+            }
+            block.relevant = true;
+            dolbyBlocks.push({
+              blockOffset: index,
+              payloadStart: index + 5,
+              payloadLength: dolbyPayload.length,
+              payloadHex: bytesToHex(dolbyPayload),
+              rawHex: block.rawHex
+            });
+          } else if (extendedTag === 0x05) {
+            block.type = "Colorimetry Data Block";
+            Object.assign(block, parseColorimetryBlock(extendedPayload));
+            block.relevant = true;
+          } else if (extendedTag === 0x06) {
+            block.type = "HDR Static Metadata Data Block";
+            Object.assign(block, parseHdrStaticMetadataBlock(extendedPayload));
+            block.relevant = true;
+          } else if (extendedTag === 0x0e) {
+            const modes = parseCtaVideoDataBlock(extendedPayload);
+            block.type = "YCbCr 4:2:0 Video Data Block";
+            block.summary = modes.length
+              ? [`YCbCr 4:2:0 VICs: ${modes.map((mode) => `${mode.vic}${mode.native ? " (native)" : ""}`).join(", ")}`]
+              : ["No YCbCr 4:2:0 VICs present"];
+            block.relevant = true;
+          } else if (extendedTag === 0x79) {
+            block.type = "HDMI Forum SCDB";
+            Object.assign(block, parseHdmiForumScdb(extendedPayload.slice(2)));
+            if (extendedPayload[0] || extendedPayload[1]) block.warnings.push("Nonzero SCDB reserved fields.");
+            block.relevant = true;
+          } else if (extendedTag === 0x07) {
+            block.type = "HDR Dynamic Metadata";
+            block.summary = ["Raw descriptors: " + bytesToHex(extendedPayload)];
+            block.relevant = true;
+          } else if (extendedTag === 0x0f) {
+            block.type = "YCbCr 4:2:0 Capability Map Data Block";
+            Object.assign(block, parseCtaY420CapabilityMap(extendedPayload, videoModes));
+            block.relevant = true;
+          }
+        }
+
+        if (block.relevant) {
+          blocks.push(block);
+        }
+
+        index = nextIndex;
+      }
+
+      if (index !== dataBlockEnd) {
+        warnings.push(`CTA DTD/data block offset says ${dataBlockEnd}, parser stopped at ${index}.`);
+      }
+      if (dolbyBlocks.length > 1) {
+        warnings.push("Multiple Dolby blocks. Inspect separately; editing disabled.");
+      }
+
+      return {
+        cleanHex,
+        bytes,
+        revision,
+        dtdOffset,
+        checksumOk,
+        expectedChecksum,
+        capabilities,
+        supportsUnderscan: Boolean(capabilities & 0x80),
+        basicAudio: Boolean(capabilities & 0x40),
+        supportsYcbcr444: Boolean(capabilities & 0x20),
+        supportsYcbcr422: Boolean(capabilities & 0x10),
+        nativeDetailedModes: capabilities & 0x0f,
+        blocks,
+        dolbyBlocks,
+        warnings
+      };
+    }
+
+    function inspectInput(rawInput) {
+      const cleanHex = normalizeHexInput(rawInput);
+      if (!cleanHex) {
+        throw new Error("Input is empty.");
+      }
+      if (cleanHex.length % 2 !== 0) {
+        throw new Error("Hex input must contain a whole number of bytes.");
+      }
+
+      if (cleanHex.length === 256) {
+        const cta = parseCtaExtension(cleanHex);
+        const firstDolby = cta.dolbyBlocks[0] || null;
+        return {
+          cleanHex,
+          sourceType: "cta-extension",
+          payloadHex: firstDolby ? firstDolby.payloadHex : null,
+          fullBlockHex: firstDolby ? firstDolby.rawHex : null,
+          ctaExtensionHex: cleanHex,
+          cta
+        };
+      }
+
+      const bytes = parseBytesFromHex(cleanHex);
+      if (bytes.length >= 5) {
+        if ((bytes[0] >> 5) === 7 && bytesToHex(bytes.slice(1, 5)) === "0146d000" &&
+            (bytes[0] & 31) + 1 !== bytes.length) throw new Error("CTA block length mismatch.");
+        const expectedLength = (bytes[0] & 0x1f) + 1;
+        if ((bytes[0] >> 5) === 0x07 && expectedLength === bytes.length) {
+          const prefixHex = bytesToHex(bytes.slice(1, 5));
+          if (prefixHex === "0146d000") {
+            return {
+              cleanHex,
+              sourceType: "cta-block",
+              payloadHex: cleanHex.slice(10),
+              fullBlockHex: cleanHex,
+              ctaExtensionHex: null,
+              cta: null
+            };
+          }
+          throw new Error("Full input is an extended CTA data block, but not a Dolby VSVDB CTA data block.");
+        }
+      }
+
+      if (bytes.length > 27) throw new Error("Payload exceeds the CTA data block limit.");
+      return {
+        cleanHex,
+        sourceType: "payload",
+        payloadHex: cleanHex,
+        fullBlockHex: null,
+        ctaExtensionHex: null,
+        cta: null
+      };
+    }
+
+    function decodeV0(bytes, base) {
+      if (bytes.length < 17) {
+        throw new Error(`Version 0 payloads need at least 17 bytes, got ${bytes.length} bytes.`);
+      }
+
+      const info = { ...base };
+      info.supports2160p60 = Boolean(bytes[0] & 0x02);
+      info.globalDimming = Boolean(bytes[0] & 0x04);
+      info.dmVersionByte = bytes[16];
+      info.dmVersionLabel = `${info.dmVersionByte >> 4}.${info.dmVersionByte & 0x0f}`;
+      info.targetMinPq = (bytes[14] << 4) | (bytes[13] >> 4);
+      info.targetMaxPq = (bytes[15] << 4) | (bytes[13] & 0x0f);
+      info.targetMinLuminance = pqToNitsFromCode(info.targetMinPq);
+      info.targetMaxLuminance = pqToNitsFromCode(info.targetMaxPq);
+      info.rx = ((bytes[1] >> 4) | (bytes[2] << 4)) / 4096.0;
+      info.ry = ((bytes[1] & 0x0f) | (bytes[3] << 4)) / 4096.0;
+      info.gx = ((bytes[4] >> 4) | (bytes[5] << 4)) / 4096.0;
+      info.gy = ((bytes[4] & 0x0f) | (bytes[6] << 4)) / 4096.0;
+      info.bx = ((bytes[7] >> 4) | (bytes[8] << 4)) / 4096.0;
+      info.by = ((bytes[7] & 0x0f) | (bytes[9] << 4)) / 4096.0;
+      info.wx = ((bytes[10] >> 4) | (bytes[11] << 4)) / 4096.0;
+      info.wy = ((bytes[10] & 0x0f) | (bytes[12] << 4)) / 4096.0;
+      info.trailingBytes = bytes.slice(17);
+
+      info.canRunAction = false;
+      info.enableActionLabel = "No v0 Dolby Toggle";
+      info.enableReason = "Version 0 is decoded for reference. The local edid-decode source does not expose a v0 low-latency or LLDV-HDMI toggle to change.";
+
+      info.fields = [
+        ["Input Type", info.sourceType],
+        ["Payload Length", `${bytes.length} bytes`],
+        ["Dolby VSVDB Version", `${info.version} (${bytes.length + 5} bytes total)`],
+        ["DM Version", info.dmVersionLabel],
+        ["Supports YUV422 12 bit", info.supportsYuv42212Bit ? "Yes" : "No"],
+        ["Supports 2160p60", info.supports2160p60 ? "Yes" : "No"],
+        ["Supports Global Dimming", info.globalDimming ? "Yes" : "No"],
+        ["Target Min PQ", `${info.targetMinPq} (${info.targetMinLuminance.toFixed(8)} cd/m^2)`],
+        ["Target Max PQ", `${info.targetMaxPq} (${formatNits(info.targetMaxLuminance)} cd/m^2)`],
+        ["Rx, Ry", `${info.rx.toFixed(8)}, ${info.ry.toFixed(8)}`],
+        ["Gx, Gy", `${info.gx.toFixed(8)}, ${info.gy.toFixed(8)}`],
+        ["Bx, By", `${info.bx.toFixed(8)}, ${info.by.toFixed(8)}`],
+        ["Wx, Wy", `${info.wx.toFixed(8)}, ${info.wy.toFixed(8)}`]
+      ];
+
+      if (info.trailingBytes.length) {
+        info.fields.push(["Trailing Payload Bytes", bytesToHex(info.trailingBytes)]);
+      }
+
+      info.byteBreakdown = [
+        ["Payload Byte 1", bytes[0], "Version bits[7:5], global dimming bit2, 2160p60 bit1, YUV422 12-bit bit0"],
+        ["Payload Bytes 2-4", [bytes[1], bytes[2], bytes[3]], `Packed Rx/Ry bytes; decode to Rx ${info.rx.toFixed(8)} and Ry ${info.ry.toFixed(8)}`],
+        ["Payload Bytes 5-7", [bytes[4], bytes[5], bytes[6]], `Packed Gx/Gy bytes; decode to Gx ${info.gx.toFixed(8)} and Gy ${info.gy.toFixed(8)}`],
+        ["Payload Bytes 8-10", [bytes[7], bytes[8], bytes[9]], `Packed Bx/By bytes; decode to Bx ${info.bx.toFixed(8)} and By ${info.by.toFixed(8)}`],
+        ["Payload Bytes 11-13", [bytes[10], bytes[11], bytes[12]], `Packed Wx/Wy bytes; decode to Wx ${info.wx.toFixed(8)} and Wy ${info.wy.toFixed(8)}`],
+        ["Payload Bytes 14-16", [bytes[13], bytes[14], bytes[15]], `Two packed 12-bit PQ codes: min ${info.targetMinPq}, max ${info.targetMaxPq}`],
+        ["Payload Byte 17", bytes[16], `DM version ${info.dmVersionLabel}`]
+      ];
+
+      info.notes = [
+        "Version 0 uses packed 12-bit chromaticity coordinates for RGB and white point, plus packed 12-bit PQ codes.",
+        "The common version 0 form is a 21-byte payload, which becomes a 26-byte full Dolby CTA data block.",
+        "This page preserves any trailing version 0 bytes, but it does not invent a toggle that edid-decode does not define."
+      ];
+
+      if (info.trailingBytes.length) {
+        info.notes.push(`Trailing version 0 bytes are present after byte 17 and are preserved: ${bytesToHex(info.trailingBytes)}.`);
+      }
+
+      return info;
+    }
+
+    function decodeV1(bytes, base) {
+      if (bytes.length !== 7 && bytes.length !== 10) {
+        throw new Error(`Version 1 payloads are expected to be 7 or 10 bytes long, got ${bytes.length} bytes.`);
+      }
+
+      const info = { ...base };
+      info.supports2160p60 = Boolean(bytes[0] & 0x02);
+      info.globalDimming = Boolean(bytes[1] & 0x01);
+      info.colorimetry = (bytes[2] & 0x01) ? "P3-D65" : "ITU-R BT.709";
+      info.lowLatency = Boolean(bytes[3] & 0x01);
+      info.lowLatencyRaw = bytes[3] & 3;
+      info.lowLatencyLabel = bytes.length === 10 ? "Long V1: disputed layout" :
+        ["Only Standard", "Standard + Low Latency", "Unknown (10)", "Unknown (11)"][info.lowLatencyRaw];
+
+      const lm = (bytes[2] >> 1) / 127.0;
+      info.targetMinLuminance = lm * lm;
+      info.targetMaxLuminance = 100 + (bytes[1] >> 1) * 50;
+
+      if (bytes.length === 10) {
+        info.rx = bytes[4] / 256.0;
+        info.ry = bytes[5] / 256.0;
+        info.gx = bytes[6] / 256.0;
+        info.gy = bytes[7] / 256.0;
+        info.bx = bytes[8] / 256.0;
+        info.by = bytes[9] / 256.0;
+      } else {
+        info.rx = 0.625 + (bytes[6] >> 3) / 256.0;
+        info.ry = 0.25 + ((((bytes[6] & 0x07) << 2) | (bytes[4] & 0x01) | ((bytes[5] & 0x01) << 1)) / 256.0);
+        info.gx = (bytes[4] >> 1) / 256.0;
+        info.gy = 0.5 + (bytes[5] >> 1) / 256.0;
+        info.bx = 0.125 + (bytes[3] >> 5) / 256.0;
+        info.by = 0.03125 + ((bytes[3] >> 2) & 0x07) / 256.0;
+      }
+
+      info.canRunAction = bytes.length === 7 && info.lowLatencyRaw < 2;
+      info.enableActionLabel = "Advertise Low Latency (experimental V1)";
+      info.enableReason = !info.canRunAction ? "Read-only: ambiguous V1 layout or mode." :
+        info.lowLatency ? "Low latency already advertised; this is not V2 LLDV-HDMI." :
+        "Experimental V1: sets payload byte 4 bit 0 only.";
+
+      info.fields = [
+        ["Input Type", info.sourceType],
+        ["Payload Length", `${bytes.length} bytes`],
+        ["Dolby VSVDB Version", `${info.version} (${bytes.length + 5} bytes total)`],
+        ["DM Version", info.dmVersionLabel],
+        ["Supports YUV422 12 bit", info.supportsYuv42212Bit ? "Yes" : "No"],
+        ["Supports 2160p60", info.supports2160p60 ? "Yes" : "No"],
+        ["Supports Global Dimming", info.globalDimming ? "Yes" : "No"],
+        ["Colorimetry", info.colorimetry],
+        ["Low Latency", info.lowLatencyLabel],
+        ["Target Min Luminance", `${info.targetMinLuminance.toFixed(8)} cd/m^2`],
+        ["Target Max Luminance", `${info.targetMaxLuminance.toFixed(0)} cd/m^2`],
+        [bytes.length === 10 ? "Rx, Ry" : "Unique Rx, Ry", `${info.rx.toFixed(8)}, ${info.ry.toFixed(8)}`],
+        [bytes.length === 10 ? "Gx, Gy" : "Unique Gx, Gy", `${info.gx.toFixed(8)}, ${info.gy.toFixed(8)}`],
+        [bytes.length === 10 ? "Bx, By" : "Unique Bx, By", `${info.bx.toFixed(8)}, ${info.by.toFixed(8)}`]
+      ];
+
+      info.byteBreakdown = [
+        ["Payload Byte 1", bytes[0], "Version bits[7:5], DM version bits[4:2], 2160p60 bit1, YUV422 12-bit bit0"],
+        ["Payload Byte 2", bytes[1], "Max luminance bits[7:1], global dimming bit0"],
+        ["Payload Byte 3", bytes[2], "Colorimetry in bit0, target min luminance in bits[7:1]"],
+        ["Payload Byte 4", bytes[3], bytes.length === 10 ? "Reserved in Amlogic long V1" : "Blue coordinates bits[7:2], LL raw: " + toBinary(bytes[3]).slice(-2)],
+        ["Remaining bytes", bytes.slice(4), "Packed or explicit primary coordinates"]
+      ];
+      info.notes = [
+        "edid-decode reads bit 0. Amlogic reads two bits on short V1 and skips this byte on long V1.",
+        "V1 does not have a V2 HDMI interface field."
+      ];
+
+      return info;
+    }
+
+    function decodeV2(bytes, base) {
+      if (bytes.length < 7) {
+        throw new Error("Version 2 needs at least seven bytes.");
+      }
+
+      const info = { ...base };
+      info.backlightControl = Boolean((bytes[0] >> 1) & 0x01);
+      info.minLuminanceIndex = (bytes[1] >> 3) & 0x1f;
+      info.globalDimming = Boolean((bytes[1] >> 2) & 0x01);
+      info.backlightMinLumaBits = bytes[1] & 0x03;
+      info.backlightMinLuma = 25 + info.backlightMinLumaBits * 25;
+
+      info.maxLuminanceIndex = (bytes[2] >> 3) & 0x1f;
+      info.reservedBit = (bytes[2] >> 2) & 0x01;
+      info.interfaceBits = bytes[2] & 0x03;
+      info.interfaceLabel = [
+        "Low-Latency",
+        "Low-Latency + Low-Latency-HDMI",
+        "Standard + Low-Latency",
+        "Standard + Low-Latency + Low-Latency-HDMI"
+      ][info.interfaceBits];
+
+      info.gxBits = (bytes[3] >> 1) & 0x7f;
+      info.support12b444 = bytes[3] & 0x01;
+      info.gyBits = (bytes[4] >> 1) & 0x7f;
+      info.support10b444 = bytes[4] & 0x01;
+      info.rxBits = (bytes[5] >> 3) & 0x1f;
+      info.bxBits = bytes[5] & 0x07;
+      info.ryBits = (bytes[6] >> 3) & 0x1f;
+      info.byBits = bytes[6] & 0x07;
+
+      info.support444Code = (info.support12b444 << 1) | info.support10b444;
+      info.support444Label = ["Not supported", "10 bit", "12 bit", "Reserved"][info.support444Code];
+
+      info.targetMinPq = 20 * info.minLuminanceIndex;
+      info.targetMinLuminance = pqToNitsFromCode(info.targetMinPq);
+      info.targetMaxPq = 2055 + 65 * info.maxLuminanceIndex;
+      info.targetMaxLuminance = pqToNitsFromCode(info.targetMaxPq);
+
+      info.gx = info.gxBits / 256.0;
+      info.gy = 0.5 + info.gyBits / 256.0;
+      info.rx = 0.625 + info.rxBits / 256.0;
+      info.ry = 0.25 + info.ryBits / 256.0;
+      info.bx = 0.125 + info.bxBits / 256.0;
+      info.by = 0.03125 + info.byBits / 256.0;
+
+      info.canRunAction = bytes.length === 7 && info.support444Code !== 3;
+      info.enableActionLabel = "Advertise LLDV-HDMI (V2)";
+      info.enableReason = !info.canRunAction ? "Read-only: extended V2 or reserved 4:4:4 code." :
+        info.interfaceBits & 1 ? "LLDV-HDMI already advertised." : "Sets payload byte 3 bit 0 only.";
+
+      info.fields = [
+        ["Input Type", info.sourceType],
+        ["Payload Length", `${bytes.length} bytes`],
+        ["Dolby VSVDB Version", `${info.version} (${bytes.length + 5} bytes total)`],
+        ["DM Version", info.dmVersionLabel],
+        ["Supports YUV422 12 bit", info.supportsYuv42212Bit ? "Yes" : "No"],
+        ["Supports Backlight Control", info.backlightControl ? "Yes" : "No"],
+        ["Supports Global Dimming", info.globalDimming ? "Yes" : "No"],
+        ["Backlight Min Luma", `${info.backlightMinLuma} cd/m^2`],
+        ["Interface", info.interfaceLabel],
+        ["Supports 10b 12b 444", info.support444Label],
+        ["Min Luminance Index", String(info.minLuminanceIndex)],
+        ["Target Min PQ v2", `${info.targetMinPq} (${info.targetMinLuminance.toFixed(8)} cd/m^2)`],
+        ["Max Luminance Index", String(info.maxLuminanceIndex)],
+        ["Unspecified / parity (byte 3 bit 2)", String(info.reservedBit)],
+        ["Target Max PQ v2", `${info.targetMaxPq} (${formatNits(info.targetMaxLuminance)} cd/m^2)`],
+        ["Unique Rx, Ry", `${info.rx.toFixed(8)}, ${info.ry.toFixed(8)}`],
+        ["Unique Gx, Gy", `${info.gx.toFixed(8)}, ${info.gy.toFixed(8)}`],
+        ["Unique Bx, By", `${info.bx.toFixed(8)}, ${info.by.toFixed(8)}`]
+      ];
+
+      info.byteBreakdown = [
+        ["Payload Byte 1", bytes[0], "Version bits[7:5], DM version bits[4:2], backlight control bit1, YUV422 12-bit bit0"],
+        ["Payload Byte 2", bytes[1], "Min luminance index bits[7:3], global dimming bit2, backlight min luma bits[1:0]"],
+        ["Payload Byte 3", bytes[2], "Max luminance index bits[7:3], uninterpreted bit2, interface mode bits[1:0]"],
+        ["Payload Byte 4", bytes[3], "Gx bits[7:1], 12b 4:4:4 support bit0"],
+        ["Payload Byte 5", bytes[4], "Gy bits[7:1], 10b 4:4:4 support bit0"],
+        ["Payload Byte 6", bytes[5], "Rx bits[7:3], Bx bits[2:0]"],
+        ["Payload Byte 7", bytes[6], "Ry bits[7:3], By bits[2:0]"]
+      ];
+
+      info.notes = [
+        "Bit 2 is preserved. Some Amlogic drivers use it for high frame rates; not a universal interpretation.",
+        "The luminance conversions use the same PQ-to-nits formula as local edid-decode."
+      ];
+      if (bytes.length > 7) info.fields.push(["Uninterpreted bytes", bytesToHex(bytes.slice(7))]);
+      if (!info.backlightControl && info.backlightMinLumaBits === 0x03) {
+        info.notes.push("Some spreadsheets label backlight min luma value 3 as Disabled when backlight control is not supported.");
+      }
+
+      return info;
+    }
+
+    function decodeDolbyPayload(base) {
+      const bytes = parseBytesFromHex(base.payloadHex);
+      if (bytes.length === 0) {
+        throw new Error("Empty payload.");
+      }
+
+      const version = (bytes[0] >> 5) & 0x07;
+      const dmVersionBits = (bytes[0] >> 2) & 0x07;
+      const dolbyBase = {
+        ...base,
+        bytes,
+        version,
+        dmVersionBits,
+        dmVersionLabel: version === 0 ? "See payload byte 17" : `${dmVersionBits + 2}.x`,
+        supportsYuv42212Bit: Boolean(bytes[0] & 0x01)
+      };
+
+      if (version === 0) {
+        return decodeV0(bytes, dolbyBase);
+      }
+      if (version === 1) {
+        return decodeV1(bytes, dolbyBase);
+      }
+      if (version === 2) {
+        return decodeV2(bytes, dolbyBase);
+      }
+
+      return { ...dolbyBase, canRunAction: false, enableReason: "Unknown version: raw data only.",
+        fields: [["Version", String(version)]], notes: [], byteBreakdown: [["Raw", bytes, "Unknown layout"]] };
+    }
+
+    function decodeDolbyVsvdb(rawInput) {
+      const extracted = inspectInput(rawInput);
+
+      if (!extracted.payloadHex) {
+        return {
+          rawInput,
+          cleanHex: extracted.cleanHex,
+          sourceType: extracted.sourceType,
+          payloadHex: null,
+          fullBlockHex: extracted.fullBlockHex,
+          ctaExtensionHex: extracted.ctaExtensionHex,
+          cta: extracted.cta,
+          bytes: [],
+          version: null,
+          canRunAction: false,
+          enableActionLabel: "Inspect first",
+          enableReason: "No Dolby VSVDB was found in this CTA extension.",
+          fields: [
+            ["Input Type", extracted.sourceType],
+            ["Dolby VSVDB", "Not found in CTA extension"]
+          ],
+          byteBreakdown: [],
+          notes: ["CTA parsing succeeded, but no Dolby VSVDB block was found."]
+        };
+      }
+
+      const decoded = decodeDolbyPayload({
+        rawInput,
+        cleanHex: extracted.cleanHex,
+        sourceType: extracted.sourceType,
+        payloadHex: extracted.payloadHex,
+        fullBlockHex: extracted.fullBlockHex,
+        ctaExtensionHex: extracted.ctaExtensionHex,
+        cta: extracted.cta
+      });
+
+      if (extracted.cta && extracted.cta.dolbyBlocks.length) {
+        const cta = extracted.cta;
+        if (!cta.checksumOk || cta.revision !== 3 || cta.dolbyBlocks.length !== 1 ||
+            cta.warnings.some(w => !w.startsWith("IT Video Formats")) ||
+            cta.blocks.some(b => b.warnings.length)) {
+          decoded.canRunAction = false;
+          decoded.enableReason = "Read-only: check CTA checksum, layout and block warnings.";
+        }
+        decoded.ctaDolbyBlockOffset = extracted.cta.dolbyBlocks[0].blockOffset;
+        decoded.ctaDolbyPayloadStart = extracted.cta.dolbyBlocks[0].payloadStart;
+        decoded.ctaDolbyPayloadLength = extracted.cta.dolbyBlocks[0].payloadLength;
+      }
+      decoded.displayFullBlockHex = decoded.fullBlockHex || (decoded.payloadHex ? buildDolbyCtaDataBlockHex(decoded.payloadHex) : null);
+
+      return decoded;
+    }
+
+    function buildEnabledOutput(decoded) {
+      if (!decoded.canRunAction) {
+        throw new Error(decoded.enableReason || "This input cannot be modified by the current action.");
+      }
+
+      const bytes = decoded.bytes.slice();
+      let before;
+      let after;
+      let explanation;
+      let modifiedPayloadIndex;
+
+      if (decoded.version === 1) {
+        modifiedPayloadIndex = 3;
+        before = bytes[modifiedPayloadIndex];
+        bytes[modifiedPayloadIndex] |= 0x01;
+        after = bytes[modifiedPayloadIndex];
+        explanation = before === after
+          ? "Version 1 low latency was already advertised. Output matches the input payload."
+          : "Advertised Dolby Vision low latency by setting payload byte 4 bit 0.";
+      } else if (decoded.version === 2) {
+        modifiedPayloadIndex = 2;
+        before = bytes[modifiedPayloadIndex];
+        bytes[modifiedPayloadIndex] |= 0x01;
+        after = bytes[modifiedPayloadIndex];
+        explanation = before === after
+          ? "LLDV-HDMI was already advertised. Output matches the input payload."
+          : "Advertised LLDV-HDMI by setting payload byte 3 bit 0 while preserving bit 2.";
+      } else {
+        throw new Error(`Version ${decoded.version} is not supported by the enable action.`);
+      }
+
+      const outputPayloadHex = bytesToHex(bytes);
+      const alreadyEnabled = before === after;
+      const outputFullBlockHex = buildDolbyCtaDataBlockHex(outputPayloadHex);
+      let outputCtaExtensionHex = null;
+
+      if (decoded.sourceType === "cta-extension" && decoded.cta && Number.isInteger(decoded.ctaDolbyPayloadStart)) {
+        const ctaBytes = decoded.cta.bytes.slice();
+        const payloadStart = decoded.ctaDolbyPayloadStart;
+        for (let i = 0; i < bytes.length; i += 1) {
+          ctaBytes[payloadStart + i] = bytes[i];
+        }
+        ctaBytes[127] = computeEdidChecksumByte(ctaBytes.slice(0, 127));
+        outputCtaExtensionHex = bytesToHex(ctaBytes);
+      }
+
+      return {
+        outputPayloadHex,
+        outputFullBlockHex,
+        outputCtaExtensionHex,
+        alreadyEnabled,
+        explanation
+      };
+    }
+
+    function setStatus(kind, message) {
+      statusBox.className = `status ${kind}`;
+      statusBox.textContent = message;
+    }
+
+    function renderKeyValueRows(tbody, rows) {
+      tbody.innerHTML = "";
+      rows.forEach(([label, value]) => {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th");
+        const td = document.createElement("td");
+        th.textContent = label;
+        td.className = "mono";
+        th.style.whiteSpace = "pre-wrap";
+        td.style.whiteSpace = "pre-wrap";
+        td.textContent = value;
+        tr.appendChild(th);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderCta(decoded) {
+      if (!decoded.cta) {
+        renderKeyValueRows(ctaSummaryTableBody, [["CTA Extension", "Not provided"]]);
+        ctaBlocksTableBody.innerHTML = "";
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "Input is not a full CTA extension block.";
+        tr.appendChild(td);
+        ctaBlocksTableBody.appendChild(tr);
+        return;
+      }
+
+      const cta = decoded.cta;
+      const ctaRows = [
+        ["CTA Revision", String(cta.revision)],
+        ["DTD Offset", String(cta.dtdOffset)],
+        ["Checksum", cta.checksumOk ? "Valid" : `Invalid (expected checksum byte 0x${cta.expectedChecksum.toString(16).padStart(2, "0")})`],
+        ["Basic Audio", cta.basicAudio ? "Yes" : "No"],
+        ["Supports YCbCr 4:4:4", cta.supportsYcbcr444 ? "Yes" : "No"],
+        ["Supports YCbCr 4:2:2", cta.supportsYcbcr422 ? "Yes" : "No"],
+        ["Underscans IT Formats", cta.supportsUnderscan ? "Yes" : "No"],
+        ["Native Detailed Modes", String(cta.nativeDetailedModes)],
+        ["Dolby VSVDB Blocks Found", String(cta.dolbyBlocks.length)]
+      ];
+
+      if (cta.warnings.length) {
+        ctaRows.push(["CTA Warnings", cta.warnings.join(" | ")]);
+      }
+
+      renderKeyValueRows(ctaSummaryTableBody, ctaRows);
+
+      ctaBlocksTableBody.innerHTML = "";
+      if (!cta.blocks.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "No Dolby-relevant CTA blocks were recognized.";
+        tr.appendChild(td);
+        ctaBlocksTableBody.appendChild(tr);
+        return;
+      }
+
+      cta.blocks.forEach((block) => {
+        const tr = document.createElement("tr");
+        const summaryLines = block.summary.slice();
+        if (block.warnings.length) {
+          summaryLines.push(`Warnings: ${block.warnings.join(" | ")}`);
+        }
+
+        [block.offset, block.type, block.rawHex, summaryLines.join("\n")].forEach((value, index) => {
+          const cell = document.createElement(index === 0 ? "th" : "td");
+          if (index < 3) {
+            cell.className = "mono";
+          }
+          cell.style.whiteSpace = "pre-wrap";
+          cell.textContent = value;
+          tr.appendChild(cell);
+        });
+
+        ctaBlocksTableBody.appendChild(tr);
+      });
+    }
+
+    function renderDecoded(decoded) {
+      renderKeyValueRows(normalizedTableBody, [
+        ["Normalized Hex", decoded.cleanHex || "(empty)"],
+        ["Input Type", decoded.sourceType],
+        ["Payload Hex", decoded.payloadHex || "(not found)"],
+        ["Full Dolby CTA Data Block", decoded.displayFullBlockHex || "(not available)"],
+        ["CTA Extension", decoded.ctaExtensionHex || "(not provided)"]
+      ]);
+
+      renderKeyValueRows(fieldsTableBody, decoded.fields);
+
+      bytesTableBody.innerHTML = "";
+      if (decoded.byteBreakdown.length) {
+        decoded.byteBreakdown.forEach(([label, hexValue, meaning]) => {
+          const tr = document.createElement("tr");
+          const isGroupedBytes = Array.isArray(hexValue);
+          const hexText = isGroupedBytes
+            ? hexValue.map((value) => `0x${value.toString(16).padStart(2, "0")}`).join(" ")
+            : `0x${hexValue.toString(16).padStart(2, "0")}`;
+          const binaryText = isGroupedBytes
+            ? hexValue.map((value) => toBinary(value)).join(" ")
+            : toBinary(hexValue);
+          const cells = [
+            label,
+            hexText,
+            binaryText,
+            meaning
+          ];
+          cells.forEach((value, index) => {
+            const cell = document.createElement(index === 0 ? "th" : "td");
+            if (index < 3) {
+              cell.className = "mono";
+            }
+            cell.textContent = value;
+            tr.appendChild(cell);
+          });
+          bytesTableBody.appendChild(tr);
+        });
+      } else {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "No Dolby VSVDB block found to decode.";
+        tr.appendChild(td);
+        bytesTableBody.appendChild(tr);
+      }
+
+      renderCta(decoded);
+
+      const notes = decoded.notes.slice();
+      if (decoded.cta && decoded.cta.warnings.length) {
+        notes.push(...decoded.cta.warnings.map((warning) => `CTA warning: ${warning}`));
+      }
+      notesBox.innerHTML = notes.map((note) => `<div>${escapeHtml(note)}</div>`).join("");
+
+      actionTableBody.innerHTML = "";
+      renderKeyValueRows(actionTableBody, [
+        ["Output Payload", decoded.canRunAction ? `(run ${decoded.enableActionLabel || "the action"} to generate)` : "(no version-specific output action)"],
+        ["Output Full Dolby CTA Data Block", decoded.canRunAction ? `(run ${decoded.enableActionLabel || "the action"} to generate)` : "(no version-specific output action)"],
+        ["Output CTA Extension", decoded.ctaExtensionHex ? (decoded.canRunAction ? `(run ${decoded.enableActionLabel || "the action"} to generate)` : "(no version-specific output action)") : "(no CTA extension in input)"],
+        ["Action Status", decoded.enableReason]
+      ]);
+
+      enableBtn.textContent = decoded.enableActionLabel || "Inspect first";
+      enableBtn.disabled = !decoded.canRunAction;
+      copyPayloadBtn.disabled = true;
+      copyBlockBtn.disabled = true;
+      copyBlockBtn.textContent = decoded.ctaExtensionHex ? "Copy Output CTA Extension" : "Copy Output Full Dolby CTA Data Block";
+      useOutputBtn.disabled = true;
+      state.actionResult = null;
+    }
+
+    function renderActionResult(decoded, actionResult) {
+      renderKeyValueRows(actionTableBody, [
+        ["Output Payload", actionResult.outputPayloadHex],
+        ["Output Full Dolby CTA Data Block", actionResult.outputFullBlockHex || "(not available for this input)"],
+        ["Output CTA Extension", actionResult.outputCtaExtensionHex || "(not available for this input)"],
+        ["Changed payload byte", actionResult.alreadyEnabled ? "None" : (decoded.version === 1 ? "4" : "3") + " (XOR 0x01)"],
+        ["Action Status", actionResult.explanation]
+      ]);
+
+      copyPayloadBtn.disabled = false;
+      copyBlockBtn.disabled = !(actionResult.outputFullBlockHex || actionResult.outputCtaExtensionHex);
+      copyBlockBtn.textContent = actionResult.outputCtaExtensionHex
+        ? "Copy Output CTA Extension"
+        : "Copy Output Full Dolby CTA Data Block";
+      useOutputBtn.disabled = false;
+    }
+
+    function resetView() {
+      renderKeyValueRows(normalizedTableBody, [["Normalized Hex", "(none)"]]);
+      renderKeyValueRows(actionTableBody, [["Output Payload", "(none)"]]);
+      renderKeyValueRows(fieldsTableBody, [["Decoded Fields", "(none)"]]);
+      renderKeyValueRows(ctaSummaryTableBody, [["CTA Summary", "(none)"]]);
+      bytesTableBody.innerHTML = "";
+      ctaBlocksTableBody.innerHTML = "";
+      notesBox.textContent = "Decode a payload, full Dolby CTA data block, or CTA extension to see version-specific notes.";
+      enableBtn.textContent = "Inspect first";
+      enableBtn.disabled = true;
+      copyPayloadBtn.disabled = true;
+      copyBlockBtn.disabled = true;
+      copyBlockBtn.textContent = "Copy Output Block";
+      useOutputBtn.disabled = true;
+      state.decoded = null;
+      state.actionResult = null;
+    }
+
+    function decodeCurrentInput() {
+      if (!sourceInput.value.trim()) {
+        state.decoded = null;
+        state.actionResult = null;
+        resetView();
+        setStatus("warn", "Waiting for input.");
+        return;
+      }
+
+      try {
+        const decoded = decodeDolbyVsvdb(sourceInput.value);
+        state.decoded = decoded;
+        renderDecoded(decoded);
+        const statusKind = decoded.canRunAction ? "ok" : "warn";
+        const statusMessage = decoded.version === null
+          ? decoded.enableReason
+          : `Decoded Dolby VSVDB version ${decoded.version}. ${decoded.enableReason}`;
+        setStatus(statusKind, statusMessage);
+      } catch (error) {
+        state.decoded = null;
+        state.actionResult = null;
+        resetView();
+        setStatus("error", error.message);
+      }
+    }
+
+    function runVersionAction() {
+      if (!state.decoded) {
+        setStatus("error", "Decode a payload before running the version-specific action.");
+        return;
+      }
+
+      try {
+        const actionResult = buildEnabledOutput(state.decoded);
+        state.actionResult = actionResult;
+        renderActionResult(state.decoded, actionResult);
+        setStatus(actionResult.alreadyEnabled ? "warn" : "ok", actionResult.explanation);
+      } catch (error) {
+        setStatus("error", error.message);
+      }
+    }
+
+    async function copyText(text, successMessage) {
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("ok", successMessage);
+      } catch (error) {
+        setStatus("error", "Clipboard write failed. You can still copy the output manually.");
+      }
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    decodeBtn.addEventListener("click", decodeCurrentInput);
+    enableBtn.addEventListener("click", runVersionAction);
+
+    clearInputBtn.addEventListener("click", () => {
+      sourceInput.value = "";
+      resetView();
+      setStatus("warn", "Input cleared.");
+    });
+
+    document.querySelectorAll("[data-sample]").forEach((button) => {
+      button.addEventListener("click", () => {
+        sourceInput.value = samples[button.dataset.sample];
+        decodeCurrentInput();
+      });
+    });
+
+    copyPayloadBtn.addEventListener("click", () => {
+      if (state.actionResult) {
+        copyText(state.actionResult.outputPayloadHex, "Copied output payload.");
+      }
+    });
+
+    copyBlockBtn.addEventListener("click", () => {
+      if (state.actionResult && (state.actionResult.outputCtaExtensionHex || state.actionResult.outputFullBlockHex)) {
+        const text = state.actionResult.outputCtaExtensionHex || state.actionResult.outputFullBlockHex;
+        const message = state.actionResult.outputCtaExtensionHex
+          ? "Copied output CTA extension."
+          : "Copied output full Dolby CTA data block.";
+        copyText(text, message);
+      }
+    });
+
+    useOutputBtn.addEventListener("click", () => {
+      if (!state.actionResult) {
+        return;
+      }
+      sourceInput.value =
+        state.actionResult.outputCtaExtensionHex ||
+        state.actionResult.outputFullBlockHex ||
+        state.actionResult.outputPayloadHex;
+      decodeCurrentInput();
+      setStatus("ok", "Output loaded back into the input box.");
+    });
+
+    sourceInput.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        decodeCurrentInput();
+      }
+    });
+
+    sourceInput.addEventListener("input", () => {
+      resetView();
+      window.clearTimeout(autoDecodeTimer);
+      autoDecodeTimer = window.setTimeout(() => {
+        decodeCurrentInput();
+      }, 180);
+    });
+
+    resetView();
+  </script>
+</body>
+</html>
