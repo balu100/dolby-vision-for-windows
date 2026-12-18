@@ -483,11 +483,14 @@
       if (payload.length === 0) {
         return {
           summary: ["All VDB SVDs support YCbCr 4:2:0"],
-          supportedVics: videoModes.map((mode) => mode.vic)
+          supportedVics: videoModes.map((mode) => mode.vic),
+          warnings: []
         };
       }
 
       const supported = [];
+      const unresolved = [];
+      const warnings = [];
       for (let i = 0; i < payload.length; i += 1) {
         const value = payload[i];
         for (let bit = 0; bit < 8; bit += 1) {
@@ -498,16 +501,23 @@
           if (mode) {
             supported.push(mode.vic);
           } else {
-            supported.push(`SVD#${i * 8 + bit + 1}`);
+            unresolved.push(i * 8 + bit + 1);
           }
         }
       }
 
+      if (payload.every((value) => value === 0)) {
+        warnings.push("YCbCr 4:2:0 capability map bitmap is all zero.");
+      }
+      if (unresolved.length) {
+        warnings.push(`YCbCr 4:2:0 capability map references nonexistent SVD positions: ${unresolved.join(", ")}.`);
+      }
       return {
         summary: supported.length
           ? [`YCbCr 4:2:0 capability map: ${supported.join(", ")}`]
           : ["YCbCr 4:2:0 capability map present but no SVD references were resolved"],
-        supportedVics: supported
+        supportedVics: supported,
+        warnings
       };
     }
 
