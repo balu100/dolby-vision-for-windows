@@ -80,6 +80,28 @@ for (const data of [samples["cta-extension-v2"].slice(0, -2) + "00",
 }
 assert.equal(context.parseCtaVideoDataBlock([193])[0].vic, 193);
 assert.equal(decode(extension("e20f014161")).cta.blocks[0].supportedVics[0], 97);
+
+// A missing bitmap means all SVDs; malformed explicit bitmaps must be read-only.
+for (const map of ["e10f", "e20f01"]) {
+  const x = decode(extension(block + map + "4161"));
+  const y420 = x.cta.blocks.find((b) => b.type === "YCbCr 4:2:0 Capability Map Data Block");
+  assert.deepEqual(Array.from(y420.supportedVics), [97]);
+  assert.equal(y420.warnings.length, 0);
+  assert.equal(edit(x).outputPayloadHex, "480377825e6d95");
+}
+for (const [map, reason, supportedVics] of [
+  ["e20f00", /bitmap is all zero/, []],
+  ["e20f03", /nonexistent SVD positions: 2/, [97]]
+]) {
+  const x = decode(extension(block + map + "4161"));
+  const y420 = x.cta.blocks.find((b) => b.type === "YCbCr 4:2:0 Capability Map Data Block");
+  assert.ok(x.cta.checksumOk);
+  assert.deepEqual(Array.from(y420.supportedVics), supportedVics);
+  assert.equal(y420.warnings.length, 1);
+  assert.match(y420.warnings[0], reason);
+  assert.match(x.enableReason, /Read-only/);
+  assert.throws(() => edit(x), /Read-only/);
+}
 assert.equal(context.parseCtaVideoDataBlock([129])[0].native, true);
 assert.match(context.parseHdrStaticMetadataBlock([4,1,0,0,0]).summary.join(" "), /not specified/);
 const forum = decode(extension("ed79000001788050020000804501")).cta.blocks[0];
