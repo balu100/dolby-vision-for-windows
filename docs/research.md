@@ -2,9 +2,11 @@
 
 ## LG C1 (OLED55C19LA)
 
-**TV mode activation observed; video rendering failed.** During PC playback over HDMI, the LG C1 displayed its own Dolby Vision popup, not just a player badge. Audio continued while the picture stayed black. With Dolby Vision disabled the maintainer reported visible HDR video.
+**TV mode activation observed; no visible video.** The maintainer used [dane-9's Kodi 22 TV-led DV for Windows (Nvidia), Test Build 3](https://github.com/dane-9/xbmc-windows-dv/releases/tag/dv-test-build-3) for PC playback over HDMI. The LG C1 displayed its own Dolby Vision popup, not just a player badge. Audio continued while the picture stayed black. With Dolby Vision disabled the maintainer reported visible HDR video.
 
 Glasshouse reported Dolby Vision Game, low latency, 3072x2160 at 120 Hz on HDMI 2. Earlier desktop snapshots showed 3840x2160 120 Hz RGB 10-bit HDR10 with EOTF 2 both before and after a V2 override. These are separate observations, not synchronized HDMI captures. The TV response and audible playback do not establish valid video transport or correct rendering.
+
+"TV-led" describes the Kodi build's intended output. The Glasshouse low-latency label alone does not identify the Dolby Vision transport used during this test. The popup does not establish that the EDID override alone triggered the mode switch.
 
 The reported width could reflect signal packing, timing or diagnostic interpretation. The VSVDB 4:4:4 code is separate from ordinary HDMI RGB support. Neither observation establishes the cause. The proposed 76 to 77 edit preserves bit 2, the PQ target (2965, about 774.87 cd/m^2) and all primaries.
 

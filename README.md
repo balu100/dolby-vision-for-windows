@@ -21,7 +21,7 @@ For the version tested in this repository, [download the project ZIP](https://gi
 
 ## What worked on the LG C1?
 
-**The TV displayed its own Dolby Vision popup and audio kept playing, but the picture stayed black.** Glasshouse also reported Dolby Vision Game in low-latency mode. We reached TV mode activation, not successful video playback. [Read the test notes](docs/research.md).
+With [dane-9's Kodi 22 DV Test Build 3 for Windows (NVIDIA)](https://github.com/dane-9/xbmc-windows-dv/releases/tag/dv-test-build-3), **the LG C1 displayed its own Dolby Vision popup. Audio kept playing, but the picture stayed black.** This confirms TV mode activation in that test, not successful video playback or a result from the EDID change alone. [Read the test notes](docs/research.md).
 
 | Windows display settings | Video player |
 |---|---|
