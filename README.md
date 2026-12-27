@@ -4,6 +4,10 @@
 
 Does your TV play Dolby Vision in its own apps but not from your Windows PC? DVFW shows what your display tells Windows over HDMI and lets you preview a change **without touching your display settings**.
 
+> [!TIP]
+> **Dolby Vision playback worked over HDMI on an LG C1 at 4K 60 Hz.**
+> The TV showed its own Dolby Vision popup, the video played with natural-looking colors, and audio worked. The maintainer tested a Profile 5 clip on Windows 11 with an RTX 4070 Ti and an unofficial Kodi build. [See the exact setup and earlier black-screen tests](docs/research.md).
+
 **[Open web tool](https://dvfw.netlify.app/) · [Step-by-step setup](docs/setup.md) · [Display reports](docs/compatibility.md) · [Restore settings](docs/recovery.md)**
 
 > [!WARNING]
@@ -21,7 +25,12 @@ For the version tested in this repository, [download the project ZIP](https://gi
 
 ## What worked on the LG C1?
 
-With [dane-9's Kodi 22 DV Test Build 3 for Windows (NVIDIA)](https://github.com/dane-9/xbmc-windows-dv/releases/tag/dv-test-build-3), **the LG C1 displayed its own Dolby Vision popup. Audio kept playing, but the picture stayed black.** This confirms TV mode activation in that test, not successful video playback or a result from the EDID change alone. [Read the test notes](docs/research.md).
+With Kodi DV Test Build 3, the TV switched modes but the picture stayed black. Playback worked with [dane-9's Kodi 22 DV Test Build 4](https://github.com/dane-9/xbmc-windows-dv/releases/tag/dv-test-build-4) after two changes on this setup:
+
+- **Missing Kodi option:** Changing `76` to `77` in the C1's V2 payload made the Dolby Vision output option appear.
+- **Black picture with sound:** The maintainer reported that removing the 4096x2160 modes in CRU resolved the black screen. The 3840x2160 modes were retained.
+
+These are observations from one PC and TV, not required steps for every display. [Read the test notes](docs/research.md) before changing any timings.
 
 | Windows display settings | Video player |
 |---|---|
