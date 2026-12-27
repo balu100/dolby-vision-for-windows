@@ -30,6 +30,7 @@ const assert = require("assert/strict");
               '"]',
           );
           assert.equal(await enable.isDisabled(), i % 3 === 0);
+          assert.equal(await page.isVisible("#dciWarning"), i >= 6);
           if (i % 3) {
             await click("#enableBtn");
             assert.ok(
@@ -55,8 +56,10 @@ const assert = require("assert/strict");
         }
 
         await click("#useOutputBtn");
+        assert.match(await page.innerText("#dciWarning"), /4096x2160.*CTA VIC 98.*HDMI VIC 4/);
         assert.ok((await input.inputValue()).includes("480377825e6d95"));
         await click("#clearInputBtn");
+        assert.equal(await page.isVisible("#dciWarning"), false);
         assert.equal(await input.inputValue(), "");
         await input.fill("48xx0376825e6d95");
         await page.waitForTimeout(250);

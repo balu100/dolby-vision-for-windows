@@ -72,6 +72,23 @@ function extension(blocks, offset = 4 + blocks.length / 2) {
   return bytes.toString("hex");
 }
 const block = samples["v2-full"];
+for (const vic of [98, 99, 100, 101, 102, 115, 218, 219]) {
+  for (const header of ["41", "e20e"]) {
+    const video = header + vic.toString(16);
+    const data = extension(video + block);
+    const x = decode(data);
+    assert.ok(x.cta.dci4kSources?.includes("CTA VIC " + vic), data);
+    assert.ok(x.canRunAction);
+    assert.equal(edit(x).outputCtaExtensionHex, extension(video + "eb0146d000480377825e6d95"));
+  }
+}
+for (const data of ["6b030c001000000020002004", "6f030c0010000000e001020304002004"]) {
+  assert.deepEqual([...decode(extension(data)).cta.dci4kSources], ["HDMI VIC 4"]);
+}
+for (const data of ["45616772d9dc", "4104", "e20f62", "6b030c001000000020000104",
+                    "6b030c001000000020004004", "6b030c001000000000002004"]) {
+  assert.equal(decode(extension(data)).cta.dci4kSources.length, 0, data);
+}
 for (const data of [samples["cta-extension-v2"].slice(0, -2) + "00",
                     extension(block.repeat(2)), extension(block + "5f"),
                     extension(block, 128), extension("4101"), extension(block + "e20146"),

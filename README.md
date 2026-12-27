@@ -30,7 +30,7 @@ With Kodi DV Test Build 3, the TV switched modes but the picture stayed black. P
 - **Missing Kodi option:** Changing `76` to `77` in the C1's V2 payload made the Dolby Vision output option appear.
 - **Black picture with sound:** The maintainer reported that removing the 4096x2160 modes in CRU resolved the black screen. The 3840x2160 modes were retained.
 
-These are observations from one PC and TV, not required steps for every display. [Read the test notes](docs/research.md) before changing any timings.
+These are observations from one PC and TV, not required steps for every display. Paste a **128-byte CTA extension** to check for advertised 4096x2160 modes. The warning is informational only: DVFW never removes resolutions. [Read the test notes](docs/research.md) before changing any timings.
 
 | Windows display settings | Video player |
 |---|---|

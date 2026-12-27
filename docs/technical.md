@@ -15,4 +15,6 @@ V1 targets: minimum ((b[2] >> 1)/127)^2 and maximum 100 + 50*(b[1] >> 1) cd/m^2.
 
 ## CTA scope
 
+The 4096x2160 advisory checks CTA VICs 98-102, 115, 218 and 219 in regular and YCbCr 4:2:0 video blocks, plus HDMI VIC 4 in the HDMI VSDB. See the [edid-decode timing tables](https://github.com/gjasny/v4l-utils/blob/master/utils/edid-decode/parse-cta-block.cpp). It reports advertised modes, not the active HDMI signal. A Dolby block or payload alone cannot reveal these modes. The advisory never changes timings or edit eligibility.
+
 Only one 128-byte extension at a time. This is not a full EDID validator. The tool checks the checksum, data collection boundaries and Dolby block count, reports selected HDMI, HDR, FRL, DSC and video fields, and preserves unrelated bytes. It does not interpret all descriptors, certify timings, negotiate a link or repair a damaged EDID. Output checksum is the two's complement of the sum of bytes 0-126 modulo 256.

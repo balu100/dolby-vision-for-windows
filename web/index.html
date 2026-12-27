@@ -249,6 +249,7 @@
       </div>
 
       <div id="statusBox" class="status" role="status">Waiting for input.</div>
+      <div id="dciWarning" class="status warn" role="status" hidden></div>
     </section>
 
     <section class="grid">
@@ -351,6 +352,7 @@
     const enableBtn = document.getElementById("enableBtn");
     const clearInputBtn = document.getElementById("clearInputBtn");
     const statusBox = document.getElementById("statusBox");
+    const dciWarning = document.getElementById("dciWarning");
     const normalizedTableBody = document.getElementById("normalizedTableBody");
     const actionTableBody = document.getElementById("actionTableBody");
     const fieldsTableBody = document.getElementById("fieldsTableBody");
@@ -509,6 +511,19 @@
           : ["YCbCr 4:2:0 capability map present but no SVD references were resolved"],
         supportedVics: supported
       };
+    }
+
+    const dci4kVics = new Set([98, 99, 100, 101, 102, 115, 218, 219]);
+
+    function hasHdmiVic4(payload) {
+      const flags = payload[4];
+      if (!(flags & 0x20)) return false;
+      // HDMI video details follow optional progressive and interlaced latency pairs.
+      const latencyBytes = flags & 0x80 ? (flags & 0x40 ? 4 : 2) : 0;
+      const start = 7 + latencyBytes;
+      if (payload.length < start) return false;
+      const end = start + (payload[start - 1] >> 5);
+      return end <= payload.length && payload.slice(start, end).includes(4);
     }
 
     function parseHdmiVsdb(payload) {
@@ -776,6 +791,13 @@
       const dataBlockEnd = dtdOffset === 0 ? 4 : Math.min(dtdOffset, 127);
       const blocks = [];
       const videoModes = [];
+      // Advisory only: structural warnings would disable unrelated Dolby edits.
+      const dci4kSources = new Set();
+      function recordDciModes(modes) {
+        for (const { vic } of modes) {
+          if (dci4kVics.has(vic)) dci4kSources.add("CTA VIC " + vic);
+        }
+      }
       const capabilityMaps = [];
       const dolbyBlocks = [];
 
@@ -809,6 +831,7 @@
         if (baseTag === 0x02) {
           const modes = parseCtaVideoDataBlock(payload);
           videoModes.push(...modes);
+          recordDciModes(modes);
           block.type = "Video Data Block";
           block.summary = modes.length
             ? [`VICs: ${modes.map((mode) => `${mode.vic}${mode.native ? " (native)" : ""}`).join(", ")}`]
@@ -820,6 +843,7 @@
           if (ouiHex === "030c00") {
             block.type = "HDMI VSDB";
             Object.assign(block, parseHdmiVsdb(vendorPayload));
+            if (hasHdmiVic4(vendorPayload)) dci4kSources.add("HDMI VIC 4");
             block.relevant = true;
           } else if (ouiHex === "d85dc4") {
             block.type = "HDMI Forum Sink Capability";
@@ -870,6 +894,7 @@
             block.relevant = true;
           } else if (extendedTag === 0x0e) {
             const modes = parseCtaVideoDataBlock(extendedPayload);
+            recordDciModes(modes);
             block.type = "YCbCr 4:2:0 Video Data Block";
             block.summary = modes.length
               ? [`YCbCr 4:2:0 VICs: ${modes.map((mode) => `${mode.vic}${mode.native ? " (native)" : ""}`).join(", ")}`]
@@ -922,6 +947,7 @@
         supportsYcbcr444: Boolean(capabilities & 0x20),
         supportsYcbcr422: Boolean(capabilities & 0x10),
         nativeDetailedModes: capabilities & 0x0f,
+        dci4kSources: [...dci4kSources],
         blocks,
         dolbyBlocks,
         warnings
@@ -1381,6 +1407,13 @@
     }
 
     function renderCta(decoded) {
+      const sources = decoded.cta?.dci4kSources || [];
+      dciWarning.hidden = sources.length === 0;
+      dciWarning.textContent = sources.length
+        ? `4096x2160 (DCI 4K) advertised: ${sources.join(", ")}.\n` +
+          "Dolby Vision popup but black video? One LG C1 user reported success after removing these modes in CRU. " +
+          "The cause is unconfirmed. Keep a backup before testing. DVFW never removes video modes."
+        : "";
       if (!decoded.cta) {
         renderKeyValueRows(ctaSummaryTableBody, [["CTA Extension", "Not provided"]]);
         ctaBlocksTableBody.innerHTML = "";
@@ -1536,6 +1569,8 @@
     }
 
     function resetView() {
+      dciWarning.hidden = true;
+      dciWarning.textContent = "";
       renderKeyValueRows(normalizedTableBody, [["Normalized Hex", "(none)"]]);
       renderKeyValueRows(actionTableBody, [["Output Payload", "(none)"]]);
       renderKeyValueRows(fieldsTableBody, [["Decoded Fields", "(none)"]]);
