@@ -13,7 +13,7 @@ Does your TV play Dolby Vision in its own apps but not from your Windows PC? DVF
 
 1. **Try a sample.** In the web tool, select **Load v2 payload sample**. No downloads or hardware changes are needed.
 2. **Check your display.** Follow the [setup guide](docs/setup.md) to export its capability data (EDID) and find the Dolby Vision block (VSVDB). Paste that block into the tool. A complete 128-byte CTA extension also lets the tool check its checksum.
-3. **Compare before applying.** If the capability is already advertised, stop. If you choose to apply a proposed change, follow the guide and [verify playback on the TV](docs/verification.md).
+3. **Compare before applying.** Stop if the tool marks the block as read-only or the output matches the input. A TV can advertise Dolby Vision without advertising the specific V2 LLDV-HDMI mode. If you apply a change, follow the guide and [verify playback on the TV](docs/verification.md).
 
 For the version tested in this repository, [download the project ZIP](https://github.com/balu100/dolby-vision-for-windows/archive/refs/heads/main.zip), extract it and open [web/index.html](web/index.html) in your browser. The hosted version may differ. The local tool works offline; Python is optional.
 
@@ -73,7 +73,11 @@ For short V1, inspect first: `python enable_dolby_vision_hdmi.py --inspect 26180
 
 Include your display model, GPU, driver and what the TV actually showed. Please omit serial numbers and personal information.
 
-Independent community project, not affiliated with Dolby Laboratories, Microsoft or display manufacturers. The MIT grant covers only [explicitly listed files](THIRD_PARTY_NOTICES.md), not historical contributions or third-party assets.
+## License
+
+The [MIT license](LICENSES/MIT.txt) covers balu100's original work in the current Python and browser tools, tests and documentation. See [scope and exclusions](THIRD_PARTY_NOTICES.md) for samples, screenshots and earlier contributions.
+
+DVFW is an independent community project, not affiliated with Dolby Laboratories, Microsoft or display manufacturers.
 
 ## Acknowledgements
 

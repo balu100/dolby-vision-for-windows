@@ -1,11 +1,22 @@
 # Licensing and provenance
 
-The [MIT license](LICENSES/MIT.txt) applies to the new VsvdbInfo.py implementation, tests, CI workflow, issue forms and original documentation in docs/ on this branch. No blanket relicensing of older contributions, samples, branding, screenshots, the previously hosted web tool or external software is implied.
+## MIT scope
 
-## Pending before a repository-wide grant
+The [MIT license](LICENSES/MIT.txt) applies to balu100's original work in the following files in the current tree:
 
-- Review the CLI history, including [sam-6174](https://github.com/balu100/dolby-vision-for-windows/pull/3) and [Chaython](https://github.com/balu100/dolby-vision-for-windows/pull/19). The CLI implementation was replaced on dev; the old name and entry point are preserved.
-- Check historical README contributions by sam-6174, Chaython, PisoMojado and Andy2244. Credit to dogelition for the original guide. Confirm rights for app.png, displaysettings.png and the [hosted web source](https://dvfw.netlify.app/) before extending the grant. Obtain permission for retained third-party expression or replace it.
+| Area | Covered work |
+|---|---|
+| Python | [VsvdbInfo.py](VsvdbInfo.py) and the rewritten [enable_dolby_vision_hdmi.py](enable_dolby_vision_hdmi.py) |
+| Browser | Original DVFW HTML, CSS and JavaScript in [web/index.html](web/index.html) |
+| Development | Tests in `tests/`, CI workflow, issue forms and pull request template in `.github/` |
+| Documentation | Original text in `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md` and `docs/*.md` |
+
+This grant does not cover third-party contributions, externally supplied sample data, logos, screenshots (`app.png`, `displaysettings.png`, `docs/web-tool.png`) or external software. It does not relicense older revisions or earlier hosted copies. Keep the copyright and permission notice with copies or substantial portions of the covered software.
+
+## Provenance
+
+- The [CLI rewrite](https://github.com/balu100/dolby-vision-for-windows/commit/7e20468) retained the filename and function name. The earlier implementation included work by [sam-6174](https://github.com/balu100/dolby-vision-for-windows/pull/3) and [Chaython](https://github.com/balu100/dolby-vision-for-windows/pull/19).
+- The [earlier guide](https://github.com/balu100/dolby-vision-for-windows/blob/126ddb4fe21bda0540c0a3ba6a805f05198d4703/README.md) includes contributions from sam-6174, Chaython, PisoMojado and Andy2244. Credit to dogelition for the initial guide. See [acknowledgements](README.md#acknowledgements).
 - [edid-decode](https://github.com/gjasny/v4l-utils/blob/v4l-utils-1.32.0/utils/edid-decode/parse-cta-block.cpp) is an MIT reference. Copyright 2006-2012 Red Hat, Inc.; Copyright 2018-2020 Cisco Systems, Inc. and/or its affiliates. All rights reserved. See the [MIT terms](LICENSES/MIT.txt). Additional parser references are linked in [technical notes](docs/technical.md). These are implementation references, not a normative Dolby specification.
 
 ## Historical packages
