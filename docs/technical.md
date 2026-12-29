@@ -18,3 +18,34 @@ V1 targets: minimum ((b[2] >> 1)/127)^2 and maximum 100 + 50*(b[1] >> 1) cd/m^2.
 The 4096x2160 advisory checks CTA VICs 98-102, 115, 218 and 219 in regular and YCbCr 4:2:0 video blocks, plus HDMI VIC 4 in the HDMI VSDB. See the [edid-decode timing tables](https://github.com/gjasny/v4l-utils/blob/master/utils/edid-decode/parse-cta-block.cpp). It reports advertised modes, not the active HDMI signal. A Dolby block or payload alone cannot reveal these modes. The advisory never changes timings or edit eligibility.
 
 Only one 128-byte extension at a time. This is not a full EDID validator. The tool checks the checksum, data collection boundaries and Dolby block count, reports selected HDMI, HDR, FRL, DSC and video fields, and preserves unrelated bytes. It does not interpret all descriptors, certify timings, negotiate a link or repair a damaged EDID. Output checksum is the two's complement of the sum of bytes 0-126 modulo 256.
+
+## Supported inputs and edits
+
+| Payload | Read | Edit policy |
+|---|---|---|
+| V0, 17-27 bytes | Known fields and trailing data | No documented toggle |
+| V1 short, 7 bytes | Raw LL bits and colorimetry | Experimental LL only for 00/01; 01 stays unchanged |
+| V1 long, 10 bytes | Explicit primaries | Read-only: conflicting references |
+| V2, 7 bytes | Interface, PQ and primaries | Advertise LLDV-HDMI, except reserved 4:4:4 mode |
+| Extended V2 or unknown version | Known prefix or raw bytes | Read-only |
+
+LL means low latency. V1 LL is not the V2 HDMI flag. In the [LG C1 example](research.md), changing `480376825e6d95` to `480377825e6d95` sets the lowest bit of the third payload byte. The advertised target maximum of 774.87 nits and color coordinates remain unchanged.
+
+## Python command line (optional)
+
+Python 3.9+ is sufficient; no additional packages are needed. From the extracted project directory, use your own raw payload (without the CTA header or Dolby identifier). These examples use the LG C1 data:
+
+```console
+python VsvdbInfo.py 480376825e6d95
+python enable_dolby_vision_hdmi.py 480376825e6d95
+```
+
+The first command prints JSON; the second previews a change. Neither writes to the registry.
+
+For short V1, inspect first:
+
+```console
+python enable_dolby_vision_hdmi.py --inspect 2618039182697c
+```
+
+If you understand the V1 limitations above, use `--experimental-v1` **instead of** `--inspect` to preview a change. Do not treat this as the V2 HDMI flag or a guarantee of Windows recognition. A raw payload has no header, OUI or checksum to verify; use the web tool for full CTA extensions.
