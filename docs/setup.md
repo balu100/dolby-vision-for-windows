@@ -1,13 +1,13 @@
 # EDID setup and checks
 
-If your aim is movie playback, [try the Kodi build first](../README.md#1-try-dolby-vision-in-kodi-first). This page expands the [EDID steps in the main guide](../README.md#2-if-the-dolby-vision-option-is-missing-check-your-displays-edid). Do not apply an override just because you can calculate one.
+This page expands the [DVFW setup guide](../README.md#setup-guide). Inspect the capabilities first; do not apply an override merely because you can calculate one. For an optional example of testing Dolby Vision playback, see the [Kodi playback guide](kodi.md).
 
 ## Before editing
 
 - Read [Recovery](recovery.md), keep a usable alternative display path, and save your work before any driver restart. Keep the backup and CRU utilities locally, not only on a website.
 - Record the input, firmware, GPU driver, resolution, refresh rate, bit depth, HDR/VRR settings, and active signal mode. Test the original setup first.
 - Check the [current CRU notes](https://www.monitortests.com/forum/Thread-Custom-Resolution-Utility-CRU) on NVIDIA multi-display boot hangs and DSC pixel clock limits. An override may be ignored or affect available modes. If you cannot recover locally, don't proceed.
-- Some Windows players need [Dolby Vision Extensions](https://www.microsoft.com/en-gb/p/dolby-vision-extensions/9pltg1lwphlf) and [HEVC Video Extensions](https://apps.microsoft.com/detail/9NMZLZ57R3T7); these are not listed as requirements for the [tested Kodi build](https://github.com/dane-9/xbmc-windows-dv/releases/tag/dv-test-build-4). Codec support alone does not determine the HDMI output.
+- Some Windows players need [Dolby Vision Extensions](https://apps.microsoft.com/detail/9pltg1lwphlf?gl=US&hl=en-US) and [HEVC Video Extensions](https://apps.microsoft.com/detail/9NMZLZ57R3T7); these are not listed as requirements for the [tested Kodi build](https://github.com/dane-9/xbmc-windows-dv/releases/tag/dv-test-build-4). Codec support alone does not determine the HDMI output.
 
 ## Export and locate the Dolby block
 
